@@ -145,7 +145,7 @@ const FAQS = [
   },
   {
     q: "Is Keyword Magic Tool 2.0 included?",
-    a: "No. Magic 2.0, Saved Keywords, and Keyword Strategy Builder stay Not implemented.",
+    a: "No. Magic 2.0 and Saved Keywords stay Not implemented. Keyword Strategy Builder is a separate page.",
   },
 ];
 
@@ -535,7 +535,10 @@ export function KeywordMagicPanel({
             <p className="text-[13px] text-slate-400">Not implemented</p>
           </Box>
           <Box title="Keyword Strategy Builder">
-            <p className="text-[13px] text-slate-400">Not implemented</p>
+            <Link href="/seo/keyword-strategy" className="text-[13px] font-medium" style={{ color: ORANGE }}>
+              Open Keyword Strategy Builder
+            </Link>
+            <p className="text-[11px] text-slate-400 mt-1">Topics and pillar pages live on that page. Magic 2.0 stays Not implemented.</p>
           </Box>
           <Box title="Keyword Magic Tool 2.0">
             <p className="text-[13px] text-slate-400">Not implemented</p>

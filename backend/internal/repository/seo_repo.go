@@ -79,6 +79,14 @@ type SEORepository interface {
 	InsertKeywordMagicRequest(userID uint, keyword string) error
 	FindVendorKeywordMagicSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordMagicSnapshot, error)
 	SaveVendorKeywordMagicSnapshot(row *models.VendorKeywordMagicSnapshot) error
+
+	CountKeywordStrategyRequests(userID uint, since time.Time) (int, error)
+	InsertKeywordStrategyRequest(userID uint, seeds string) error
+	SumKeywordStrategyRefreshUnits(userID uint, since time.Time) (int, error)
+	InsertKeywordStrategyRefresh(userID uint, units int) error
+	ListKeywordStrategyLists(userID, projectID uint) ([]models.KeywordStrategyList, error)
+	FindKeywordStrategyList(id, userID uint) (*models.KeywordStrategyList, error)
+	SaveKeywordStrategyList(row *models.KeywordStrategyList) error
 }
 
 type gormSEORepository struct {
@@ -682,4 +690,59 @@ func (r *gormSEORepository) SaveVendorKeywordMagicSnapshot(row *models.VendorKey
 		return err
 	}
 	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountKeywordStrategyRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.KeywordStrategyRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertKeywordStrategyRequest(userID uint, seeds string) error {
+	return r.db.Create(&models.KeywordStrategyRequest{UserID: userID, Seeds: seeds}).Error
+}
+
+func (r *gormSEORepository) SumKeywordStrategyRefreshUnits(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.KeywordStrategyRefresh{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Select("COALESCE(SUM(units),0)").
+		Scan(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertKeywordStrategyRefresh(userID uint, units int) error {
+	if units < 1 {
+		units = 1
+	}
+	return r.db.Create(&models.KeywordStrategyRefresh{UserID: userID, Units: units}).Error
+}
+
+func (r *gormSEORepository) ListKeywordStrategyLists(userID, projectID uint) ([]models.KeywordStrategyList, error) {
+	var rows []models.KeywordStrategyList
+	err := r.db.Where("user_id = ? AND project_id = ?", userID, projectID).
+		Order("id DESC").
+		Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) FindKeywordStrategyList(id, userID uint) (*models.KeywordStrategyList, error) {
+	var row models.KeywordStrategyList
+	err := r.db.Where("id = ? AND user_id = ?", id, userID).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveKeywordStrategyList(row *models.KeywordStrategyList) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
 }

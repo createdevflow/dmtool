@@ -405,8 +405,10 @@ export function KeywordOverviewPanel({
                   <IdeaTable rows={reports.questions ?? []} />
                 </Box>
                 <Box title="Keyword Strategy">
-                  <p className="text-[13px] text-slate-400">Not implemented</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Semrush clusters open Keyword Strategy Builder. We do not have that index.</p>
+                  <Link href="/seo/keyword-strategy" className="text-[13px] font-medium" style={{ color: ORANGE }}>
+                    Open Keyword Strategy Builder
+                  </Link>
+                  <p className="text-[11px] text-slate-400 mt-1">Overview does not have a cluster index. Topics and pillar pages live on Keyword Strategy Builder.</p>
                 </Box>
               </div>
             </div>

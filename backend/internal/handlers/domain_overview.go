@@ -162,3 +162,8 @@ func startOfUTCDay() time.Time {
 func startOfUTCHour() time.Time {
 	return time.Now().UTC().Truncate(time.Hour)
 }
+
+func startOfUTCMonth() time.Time {
+	now := time.Now().UTC()
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+}

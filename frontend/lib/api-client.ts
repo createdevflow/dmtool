@@ -336,6 +336,14 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.get(`/seo/keyword-magic?${params.toString()}`);
   },
+  getKeywordStrategy: (projectId: number, opts?: { seeds?: string; listId?: number; refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (opts?.seeds) params.set("seeds", opts.seeds);
+    if (opts?.listId) params.set("list_id", String(opts.listId));
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/keyword-strategy?${params.toString()}`);
+  },
   getAIVisibility: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

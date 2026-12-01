@@ -136,6 +136,7 @@ export const navGroups: NavGroup[] = [
           { name: "Keyword Research", href: "/seo/keywords", icon: Search },
           { name: "Keyword Overview", href: "/seo/keyword-overview", icon: Search },
           { name: "Keyword Magic Tool", href: "/seo/keyword-magic", icon: Wand2 },
+          { name: "Keyword Strategy Builder", href: "/seo/keyword-strategy", icon: Blocks },
         ],
       },
       {

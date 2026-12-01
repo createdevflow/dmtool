@@ -24,6 +24,7 @@ const (
 	competitorLimit        = 8
 	keywordOverviewLimit   = 30
 	keywordMagicLimit      = 50
+	topPagesLimit          = 50
 	backlinkGapLimit       = 15
 	referringDomainsLimit  = 15
 )
@@ -39,6 +40,7 @@ type DataForSEOService interface {
 	KeywordOverview(ctx context.Context, keywords []string) (map[string]KeywordLabsMetrics, error)
 	RelatedKeywords(ctx context.Context, seed string) (RelatedKeywordsResult, error)
 	KeywordMagic(ctx context.Context, seed string, limit int) (KeywordMagicResult, error)
+	TopPages(ctx context.Context, domain string, limit int) (TopPagesResult, error)
 	KeywordGap(ctx context.Context, target, competitor string) (KeywordGapResult, error)
 	DomainCompare(ctx context.Context, target, competitor string) (DomainCompareResult, error)
 	ContentGap(ctx context.Context, target, competitor string) (ContentGapResult, error)
@@ -321,13 +323,13 @@ func (s *dataForSEO) KeywordMagic(ctx context.Context, seed string, limit int) (
 
 func (s *dataForSEO) fillKeywordMagicSuggestions(ctx context.Context, seed string, limit int, out *KeywordMagicResult) error {
 	raw, err := s.postLive(ctx, "/v3/dataforseo_labs/google/keyword_suggestions/live", map[string]any{
-		"keyword":             seed,
-		"location_code":       DataForSEOLocation,
-		"language_code":       DataForSEOLanguage,
+		"keyword":              seed,
+		"location_code":        DataForSEOLocation,
+		"language_code":        DataForSEOLanguage,
 		"include_seed_keyword": true,
-		"include_serp_info":   true,
-		"limit":               limit,
-		"order_by":            []string{"keyword_info.search_volume,desc"},
+		"include_serp_info":    true,
+		"limit":                limit,
+		"order_by":             []string{"keyword_info.search_volume,desc"},
 	})
 	if err != nil {
 		return err
@@ -680,6 +682,76 @@ func (s *dataForSEO) fillContentGapMissing(ctx context.Context, host, rival stri
 		})
 	}
 	return nil
+}
+
+// TopPages lists ranking URLs for a domain via Labs relevant_pages (Google US).
+// Limit is clamped to topPagesLimit. Results are not written to dashboard metrics.
+func (s *dataForSEO) TopPages(ctx context.Context, domain string, limit int) (TopPagesResult, error) {
+	out := TopPagesResult{
+		Source:       "dataforseo",
+		LocationCode: DataForSEOLocation,
+		LocationName: DataForSEOLocationName,
+		LanguageCode: DataForSEOLanguage,
+		FetchedAt:    time.Now().UTC(),
+		Pages:        []TopPage{},
+	}
+	if !s.Configured() {
+		return out, ErrDataForSEONotConfigured
+	}
+	host := NormalizeDomain(domain)
+	if host == "" {
+		return out, fmt.Errorf("invalid domain")
+	}
+	out.Domain = host
+	if limit <= 0 || limit > topPagesLimit {
+		limit = topPagesLimit
+	}
+	raw, err := s.postLive(ctx, "/v3/dataforseo_labs/google/relevant_pages/live", map[string]any{
+		"target":        host,
+		"location_code": DataForSEOLocation,
+		"language_code": DataForSEOLanguage,
+		"limit":         limit,
+		"order_by":      []string{"metrics.organic.etv,desc"},
+	})
+	if err != nil {
+		out.PagesError = err.Error()
+		return out, nil
+	}
+	var wrap []struct {
+		TotalCount int               `json:"total_count"`
+		Items      []relevantPageRow `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &wrap); err != nil {
+		out.PagesError = err.Error()
+		return out, nil
+	}
+	out.PagesOK = true
+	if len(wrap) == 0 {
+		return out, nil
+	}
+	out.TotalCount = wrap[0].TotalCount
+	for _, item := range wrap[0].Items {
+		url := strings.TrimSpace(item.PageAddress)
+		if url == "" {
+			continue
+		}
+		out.Pages = append(out.Pages, TopPage{
+			URL:         url,
+			ETV:         item.Metrics.Organic.ETV,
+			Keywords:    item.Metrics.Organic.Count,
+			Pos1:        item.Metrics.Organic.Pos1,
+			Pos2To3:     item.Metrics.Organic.Pos2To3,
+			Pos4To10:    item.Metrics.Organic.Pos4To10,
+			TrafficCost: item.Metrics.Organic.EstimatedPaidTrafficCost,
+			PaidETV:     item.Metrics.Paid.ETV,
+			PaidCount:   item.Metrics.Paid.Count,
+			IsNew:       item.Metrics.Organic.IsNew,
+			IsUp:        item.Metrics.Organic.IsUp,
+			IsDown:      item.Metrics.Organic.IsDown,
+			IsLost:      item.Metrics.Organic.IsLost,
+		})
+	}
+	return out, nil
 }
 
 func (s *dataForSEO) fillContentGapPages(ctx context.Context, rival string, out *ContentGapResult) error {
@@ -1725,20 +1797,20 @@ type MagicKeyword struct {
 }
 
 type KeywordMagicResult struct {
-	Seed              string         `json:"seed"`
-	Source            string         `json:"source"`
-	LocationCode      int            `json:"location_code"`
-	LocationName      string         `json:"location_name"`
-	LanguageCode      string         `json:"language_code"`
-	Limit             int            `json:"limit"`
-	Suggestions       []MagicKeyword `json:"suggestions"`
-	SuggestionsOK     bool           `json:"suggestions_ok"`
-	SuggestionsError  string         `json:"suggestions_error,omitempty"`
-	Related           []MagicKeyword `json:"related"`
-	RelatedOK         bool           `json:"related_ok"`
-	RelatedError      string         `json:"related_error,omitempty"`
-	FetchedAt         time.Time      `json:"fetched_at"`
-	Cached            bool           `json:"cached"`
+	Seed             string         `json:"seed"`
+	Source           string         `json:"source"`
+	LocationCode     int            `json:"location_code"`
+	LocationName     string         `json:"location_name"`
+	LanguageCode     string         `json:"language_code"`
+	Limit            int            `json:"limit"`
+	Suggestions      []MagicKeyword `json:"suggestions"`
+	SuggestionsOK    bool           `json:"suggestions_ok"`
+	SuggestionsError string         `json:"suggestions_error,omitempty"`
+	Related          []MagicKeyword `json:"related"`
+	RelatedOK        bool           `json:"related_ok"`
+	RelatedError     string         `json:"related_error,omitempty"`
+	FetchedAt        time.Time      `json:"fetched_at"`
+	Cached           bool           `json:"cached"`
 }
 
 func (r KeywordMagicResult) HasAnyData() bool {
@@ -1960,6 +2032,40 @@ type CompetitorPage struct {
 	Pos4To10 int     `json:"pos_4_10"`
 }
 
+type TopPagesResult struct {
+	Source       string    `json:"source"`
+	Domain       string    `json:"domain"`
+	LocationCode int       `json:"location_code"`
+	LocationName string    `json:"location_name"`
+	LanguageCode string    `json:"language_code"`
+	FetchedAt    time.Time `json:"fetched_at"`
+	Cached       bool      `json:"cached,omitempty"`
+	PagesOK      bool      `json:"pages_ok"`
+	PagesError   string    `json:"pages_error,omitempty"`
+	TotalCount   int       `json:"total_count"`
+	Pages        []TopPage `json:"pages"`
+}
+
+func (r TopPagesResult) HasAnyData() bool {
+	return r.PagesOK
+}
+
+type TopPage struct {
+	URL         string  `json:"url"`
+	ETV         float64 `json:"etv"`
+	Keywords    int     `json:"keywords"`
+	Pos1        int     `json:"pos_1"`
+	Pos2To3     int     `json:"pos_2_3"`
+	Pos4To10    int     `json:"pos_4_10"`
+	TrafficCost float64 `json:"traffic_cost,omitempty"`
+	PaidETV     float64 `json:"paid_etv,omitempty"`
+	PaidCount   int     `json:"paid_count,omitempty"`
+	IsNew       int     `json:"is_new,omitempty"`
+	IsUp        int     `json:"is_up,omitempty"`
+	IsDown      int     `json:"is_down,omitempty"`
+	IsLost      int     `json:"is_lost,omitempty"`
+}
+
 type pageIntersectionRow struct {
 	KeywordData struct {
 		Keyword     string `json:"keyword"`
@@ -1983,12 +2089,21 @@ type relevantPageRow struct {
 	PageAddress string `json:"page_address"`
 	Metrics     struct {
 		Organic struct {
-			Pos1     int     `json:"pos_1"`
-			Pos2To3  int     `json:"pos_2_3"`
-			Pos4To10 int     `json:"pos_4_10"`
-			ETV      float64 `json:"etv"`
-			Count    int     `json:"count"`
+			Pos1                     int     `json:"pos_1"`
+			Pos2To3                  int     `json:"pos_2_3"`
+			Pos4To10                 int     `json:"pos_4_10"`
+			ETV                      float64 `json:"etv"`
+			Count                    int     `json:"count"`
+			EstimatedPaidTrafficCost float64 `json:"estimated_paid_traffic_cost"`
+			IsNew                    int     `json:"is_new"`
+			IsUp                     int     `json:"is_up"`
+			IsDown                   int     `json:"is_down"`
+			IsLost                   int     `json:"is_lost"`
 		} `json:"organic"`
+		Paid struct {
+			ETV   float64 `json:"etv"`
+			Count int     `json:"count"`
+		} `json:"paid"`
 	} `json:"metrics"`
 }
 

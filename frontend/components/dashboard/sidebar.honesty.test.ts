@@ -34,6 +34,7 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/seo/site-audit");
     expect(all).toContain("/seo/domain-overview");
     expect(all).toContain("/seo/organic-rankings");
+    expect(all).toContain("/seo/top-pages");
     expect(all).toContain("/seo/keyword-overview");
     expect(all).toContain("/seo/keyword-magic");
     expect(all).toContain("/seo/keyword-strategy");
@@ -51,6 +52,7 @@ describe("navGroups honesty", () => {
     expect(all).toContain("Saved Keywords");
     expect(all).toContain("Keyword Overview");
     expect(all).toContain("Organic Rankings");
+    expect(all).toContain("Top Pages");
     expect(all).not.toContain("Organic Rankings 2.0");
     expect(all).not.toContain("Local");
     expect(all).not.toContain("AI PR");

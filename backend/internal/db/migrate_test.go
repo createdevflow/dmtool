@@ -37,7 +37,7 @@ func TestPhase1MigrationsSQLite(t *testing.T) {
 
 	migrator := database.Migrator()
 
-	for _, want := range []string{"users", "projects", "plans", "subscriptions", "user_preferences", "admin_audit_logs", "permissions", "roles", "gsc_breakdowns", "position_tracking_campaigns", "site_audit_campaigns"} {
+	for _, want := range []string{"users", "projects", "plans", "subscriptions", "user_preferences", "admin_audit_logs", "permissions", "roles", "gsc_breakdowns", "position_tracking_campaigns", "site_audit_campaigns", "top_pages_requests", "vendor_top_pages_snapshots"} {
 		if !migrator.HasTable(want) {
 			t.Errorf("expected table %q to exist after RunMigrations", want)
 		}

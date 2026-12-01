@@ -103,9 +103,11 @@ describe("Organic Rankings Semrush workspace", () => {
     render(<OrganicRankingsPanel projectId={1} defaultDomain="example.com" />);
     await waitFor(() => expect(screen.getByRole("heading", { name: /Organic Rankings/ })).toBeInTheDocument());
     expect(screen.getByRole("button", { name: /Analyze/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pages" })).toBeInTheDocument();
     expect(screen.getAllByText("Not implemented").length).toBeGreaterThan(0);
     expect(screen.queryByText("Keyword Magic Tool")).not.toBeInTheDocument();
     expect(screen.getByText("Organic Keywords Trend")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Top Pages" })).toHaveAttribute("href", "/seo/top-pages");
   });
 
   it("shows vendor traffic after Analyze and keeps branded traffic unimplemented", async () => {
@@ -120,5 +122,14 @@ describe("Organic Rankings Semrush workspace", () => {
     expect(screen.getByText("buy widgets")).toBeInTheDocument();
     expect(screen.getAllByText("Not implemented").length).toBeGreaterThan(0);
     expect(getOrganicRankings.mock.calls.some((c) => (c[2] as any)?.fetch === true)).toBe(true);
+  });
+
+  it("opens the Pages tab as a link to Top Pages", async () => {
+    const user = userEvent.setup();
+    render(<OrganicRankingsPanel projectId={1} defaultDomain="example.com" />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Organic Rankings/ })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Pages" }));
+    expect(screen.getByRole("heading", { name: "Pages" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Top Pages" })).toHaveAttribute("href", "/seo/top-pages");
   });
 });

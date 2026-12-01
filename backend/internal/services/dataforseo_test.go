@@ -951,3 +951,53 @@ func TestPostLiveTaskError(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestTopPagesUnconfigured(t *testing.T) {
+	svc := NewDataForSEOService("", "")
+	_, err := svc.TopPages(context.Background(), "example.com", 10)
+	if err != ErrDataForSEONotConfigured {
+		t.Fatalf("err=%v want ErrDataForSEONotConfigured", err)
+	}
+}
+
+func TestTopPagesParsesMockAPI(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.URL.Path, "relevant_pages") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"total_count":12,"items":[{"page_address":"https://example.com/buy","metrics":{"organic":{"etv":1200,"count":8,"pos_1":1,"pos_2_3":2,"pos_4_10":5,"estimated_paid_traffic_cost":20}}}]}]}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
+	got, err := svc.TopPages(context.Background(), "https://www.example.com", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Domain != "example.com" || !got.PagesOK || got.TotalCount != 12 {
+		t.Fatalf("got %+v", got)
+	}
+	if len(got.Pages) != 1 || got.Pages[0].URL != "https://example.com/buy" || got.Pages[0].ETV != 1200 || got.Pages[0].Keywords != 8 {
+		t.Fatalf("page %+v", got.Pages)
+	}
+}
+
+func TestTopPagesSectionErrorDoesNotInvent(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":40100,"status_message":"Auth failed."}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
+	got, err := svc.TopPages(context.Background(), "example.com", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PagesOK || len(got.Pages) != 0 {
+		t.Fatalf("pages should be empty on error, got %+v ok=%v", got.Pages, got.PagesOK)
+	}
+	if got.PagesError == "" {
+		t.Fatal("expected pages_error")
+	}
+}

@@ -31,6 +31,7 @@ import {
   CreditCard,
   Blocks,
   Bookmark,
+  FileText,
   Shield,
   Bell,
   Home,
@@ -123,6 +124,7 @@ export const navGroups: NavGroup[] = [
         title: "Competitive Analysis",
         items: [
           { name: "Organic Rankings", href: "/seo/organic-rankings", icon: TrendingUp },
+          { name: "Top Pages", href: "/seo/top-pages", icon: FileText },
           { name: "Domain Compare", href: "/seo/domain-compare", icon: Scale },
           { name: "Keyword Gap", href: "/seo/keyword-gap", icon: GitCompare },
           { name: "Content Gap", href: "/seo/content-gap", icon: FileSearch },

@@ -70,6 +70,11 @@ type SEORepository interface {
 	CountOrganicRankingsRequests(userID uint, since time.Time) (int, error)
 	InsertOrganicRankingsRequest(userID uint, domain string) error
 
+	CountTopPagesRequests(userID uint, since time.Time) (int, error)
+	InsertTopPagesRequest(userID uint, domain string) error
+	FindVendorTopPagesSnapshot(domain string, locationCode int, languageCode string) (*models.VendorTopPagesSnapshot, error)
+	SaveVendorTopPagesSnapshot(row *models.VendorTopPagesSnapshot) error
+
 	CountKeywordOverviewRequests(userID uint, since time.Time) (int, error)
 	InsertKeywordOverviewRequest(userID uint, keyword string) error
 	FindVendorKeywordOverviewSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordOverviewSnapshot, error)
@@ -618,6 +623,47 @@ func (r *gormSEORepository) CountOrganicRankingsRequests(userID uint, since time
 
 func (r *gormSEORepository) InsertOrganicRankingsRequest(userID uint, domain string) error {
 	return r.db.Create(&models.OrganicRankingsRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountTopPagesRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.TopPagesRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertTopPagesRequest(userID uint, domain string) error {
+	return r.db.Create(&models.TopPagesRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) FindVendorTopPagesSnapshot(domain string, locationCode int, languageCode string) (*models.VendorTopPagesSnapshot, error) {
+	var row models.VendorTopPagesSnapshot
+	err := r.db.Where("domain = ? AND location_code = ? AND language_code = ?", domain, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorTopPagesSnapshot(row *models.VendorTopPagesSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorTopPagesSnapshot
+	err := r.db.Where("domain = ? AND location_code = ? AND language_code = ?", row.Domain, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
 }
 
 func (r *gormSEORepository) CountKeywordOverviewRequests(userID uint, since time.Time) (int, error) {

@@ -70,6 +70,8 @@ func RunMigrations(database *gorm.DB) error {
 		&models.SiteAuditCampaign{},
 		&models.DomainOverviewRequest{},
 		&models.OrganicRankingsRequest{},
+		&models.TopPagesRequest{},
+		&models.VendorTopPagesSnapshot{},
 		&models.KeywordOverviewRequest{},
 		&models.VendorKeywordOverviewSnapshot{},
 		&models.KeywordMagicRequest{},

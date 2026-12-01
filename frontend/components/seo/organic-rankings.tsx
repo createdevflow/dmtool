@@ -14,7 +14,7 @@ const ORANGE = "#ff642d";
 const PAGE_BG = "#f4f5f7";
 
 type Cell = { value?: number | null; status?: string; label?: string; hint?: string };
-type TabId = "overview" | "positions" | "changes" | "competitors" | "topics" | "subdomains";
+type TabId = "overview" | "positions" | "changes" | "competitors" | "topics" | "pages" | "subdomains";
 
 function fmtNum(n: unknown): string {
   const v = Number(n);
@@ -55,6 +55,7 @@ const TABS: { id: TabId; label: string; lockKey?: string }[] = [
   { id: "changes", label: "Position Changes" },
   { id: "competitors", label: "Competitors" },
   { id: "topics", label: "Topics", lockKey: "topics" },
+  { id: "pages", label: "Pages" },
   { id: "subdomains", label: "Subdomains", lockKey: "subdomains" },
 ];
 
@@ -356,6 +357,15 @@ export function OrganicRankingsPanel({
                 )}
               </Box>
             </div>
+
+            <Box title="Top Pages">
+              <Link href="/seo/top-pages" className="text-[13px] font-medium" style={{ color: ORANGE }}>
+                Open Top Pages
+              </Link>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Ranking URLs with Labs estimated traffic. Traffic difference, main keyword, referring domains, and AI sources stay Not implemented.
+              </p>
+            </Box>
           </>
         )}
 
@@ -391,6 +401,24 @@ export function OrganicRankingsPanel({
               ? "Topics is included on Pro+ and above. Semrush Topics uses a topic index we do not have, so this stays Not implemented."
               : "Not implemented. DataForSEO Labs does not return Semrush-style topic clusters in this lookup."}
           />
+        )}
+
+        {tab === "pages" && (
+          <div className="bg-white border border-slate-200 p-8">
+            <h2 className="text-[15px] font-semibold text-slate-900">Pages</h2>
+            <p className="text-[13px] text-slate-600 mt-2 max-w-lg">
+              URLs currently ranking in Google US top 100, with estimated Labs traffic per URL.
+            </p>
+            <Link
+              href="/seo/top-pages"
+              className="mt-4 inline-flex h-9 items-center px-4 text-[12px] font-semibold text-white bg-slate-900 rounded-sm"
+            >
+              Open Top Pages
+            </Link>
+            <p className="text-[11px] text-slate-400 mt-3">
+              Top Pages uses a separate daily search cap. Traffic difference, main keyword, referring domains, and AI sources stay Not implemented.
+            </p>
+          </div>
         )}
 
         {tab === "subdomains" && (

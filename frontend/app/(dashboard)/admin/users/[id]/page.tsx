@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   User, Mail, KeyRound, Eye, ArrowLeft, ShieldCheck, Calendar,
-  Activity, Ban, CheckCircle, Clock, LogIn, Globe, FileText, Zap
+  Activity, Ban, CheckCircle, Clock, LogIn, Globe, FileText, Zap, CreditCard, Gauge
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,22 +14,21 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toaster";
 import {
   adminApi, type AdminUserSummary, type AdminAuditEntry,
-  type Subscription, type AdminUserActivity, type AdminRole
+  type Subscription, type AdminUserActivity, type AdminRole, type AdminUserUnits
 } from "@/lib/api-client";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { setImpersonation } from "@/lib/auth-cookie";
 import { cn } from "@/lib/utils";
+import { UserUnitsPanel } from "@/components/admin/user-units-panel";
 
-type Tab = "profile" | "activity" | "subscription";
+type Tab = "profile" | "activity" | "subscription" | "units";
 
 const TABS: { key: Tab; label: string; icon: typeof User }[] = [
   { key: "profile", label: "Profile", icon: User },
+  { key: "units", label: "Units", icon: Gauge },
   { key: "activity", label: "Activity", icon: Activity },
   { key: "subscription", label: "Subscription", icon: CreditCard },
 ];
-
-// Lazy import to avoid circular — just inline the icon
-import { CreditCard } from "lucide-react";
 
 const ACTIVITY_ICONS: Record<string, typeof LogIn> = {
   login: LogIn,
@@ -50,6 +49,7 @@ export default function AdminUserDetailPage() {
   const [sub, setSub] = useState<Subscription | null>(null);
   const [audit, setAudit] = useState<AdminAuditEntry[]>([]);
   const [activities, setActivities] = useState<AdminUserActivity[]>([]);
+  const [units, setUnits] = useState<AdminUserUnits | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<{ name: string; email: string; role: string } | null>(null);
@@ -63,6 +63,7 @@ export default function AdminUserDetailPage() {
       setUser(r.data.data.user as unknown as AdminUserSummary);
       setSub(r.data.data.subscription);
       setAudit(r.data.data.audit_log);
+      setUnits(r.data.data.units || null);
     } catch {
       // Guard handles 403/401.
     } finally {
@@ -394,6 +395,33 @@ export default function AdminUserDetailPage() {
                 })}
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {activeTab === "units" && (
+        <Card>
+          <CardContent className="p-6">
+            <UserUnitsPanel
+              key={units?.plan_code || "none"}
+              units={units}
+              busy={busy}
+              onAssign={async (planCode) => {
+                if (!confirm("Assigning a plan changes unit caps. Stripe charge stays Not implemented. Continue?")) return;
+                setBusy(true);
+                try {
+                  const r = await adminApi.assignPlan(id, planCode);
+                  setUnits(r.data.data.units);
+                  setSub(r.data.data.subscription);
+                  toast("Plan assigned", "success");
+                } catch (e: unknown) {
+                  const msg = e instanceof Error ? e.message : "Assign failed";
+                  toast(msg, "error");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
           </CardContent>
         </Card>
       )}

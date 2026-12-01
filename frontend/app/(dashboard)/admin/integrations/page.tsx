@@ -24,6 +24,7 @@ type IntegrationsData = {
     sync_errors: number;
     last_synced_at: string | null;
   }>;
+  dataforseo?: { configured: boolean; label: string; hint: string };
 };
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -120,6 +121,28 @@ export default function AdminIntegrationsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {data?.dataforseo ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{data.dataforseo.label || "DataForSEO Labs"}</CardTitle>
+            <CardDescription>Platform vendor for keyword and competitive lookups. Keys stay in server env.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-start justify-between gap-4">
+            <div>
+              <Badge className={cn("text-[10px]", data.dataforseo.configured ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700")}>
+                {data.dataforseo.configured ? "Connected" : "Not connected"}
+              </Badge>
+              <p className="text-sm text-slate-500 mt-2">{data.dataforseo.hint || "—"}</p>
+            </div>
+            {data.dataforseo.configured ? (
+              <CheckCircle className="w-5 h-5 text-emerald-500" />
+            ) : (
+              <XCircle className="w-5 h-5 text-slate-400" />
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Provider cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

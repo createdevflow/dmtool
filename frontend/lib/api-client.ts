@@ -549,6 +549,54 @@ export type AdminUserSummary = {
   disabled_at?: string | null;
 };
 
+export type AdminToolUnits = {
+  name: string;
+  used: number;
+  limit: number;
+  remaining: number;
+  period: string;
+};
+
+export type AdminLockedFeature = {
+  key: string;
+  status: string;
+  label: string;
+  hint?: string;
+};
+
+export type AdminUserUnits = {
+  plan_code: string;
+  plan_label: string;
+  staff_admin: boolean;
+  staff_hint?: string;
+  tools: AdminToolUnits[];
+  locked: AdminLockedFeature[];
+  honesty: string;
+};
+
+export type AdminQueryLogEntry = {
+  user_id: number;
+  email: string;
+  name: string;
+  created_at: string;
+  query: string;
+  report_type: string;
+  database: string;
+  language: string;
+  device: string;
+  historical: { status: string; label: string };
+};
+
+export type AdminSubscriptionInfo = {
+  dataforseo: { configured: boolean; label: string; hint: string };
+  seats: { used: number; limit: number; status: string; label: string; hint: string };
+  sharing: { mode: string; status: string; label: string; hint: string };
+  api_units: { status: string; label: string; hint: string };
+  platform_usage: Array<{ name: string; used: number; period: string }>;
+  plan_catalog: Array<{ plan_code: string; plan_label: string; reports_per_day: number }>;
+  honesty: string;
+};
+
 export type AdminPlan = {
   id: number;
   code: string;
@@ -749,8 +797,21 @@ export const adminApi = {
         user: AdminUserSummary;
         subscription: Subscription | null;
         audit_log: AdminAuditEntry[];
+        units?: AdminUserUnits;
       };
     }>(`/admin/users/${id}`),
+  getUserUnits: (id: number) =>
+    apiClient.get<{ data: AdminUserUnits }>(`/admin/users/${id}/units`),
+  assignPlan: (id: number, planCode: string) =>
+    apiClient.post<{
+      data: { user_id: number; subscription: Subscription | null; units: AdminUserUnits; honesty: string };
+    }>(`/admin/users/${id}/plan`, { plan_code: planCode }),
+  subscriptionInfo: () =>
+    apiClient.get<{ data: AdminSubscriptionInfo }>("/admin/subscription-info"),
+  queryLog: (params: { page?: number; size?: number; user_id?: number; report_type?: string; search?: string } = {}) =>
+    apiClient.get<{
+      data: { entries: AdminQueryLogEntry[]; total: number; page: number; size: number; honesty: string };
+    }>("/admin/query-log", { params }),
   updateUser: (id: number, body: { name?: string; email?: string; role?: string }) =>
     apiClient.patch<{ data: AdminUserSummary }>(`/admin/users/${id}`, body),
   resetPassword: (id: number) =>
@@ -846,6 +907,7 @@ export const adminApi = {
         unique_users: number;
         unique_projects: number;
         providers: Array<{ provider: string; total: number; expired: number; sync_errors: number; last_synced_at: string | null }>;
+        dataforseo?: { configured: boolean; label: string; hint: string };
       };
     }>("/admin/integrations/status"),
 };

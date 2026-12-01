@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Search, Users, ChevronRight, Download, Filter, X } from "lucide-react";
+import { Search, ChevronRight, Download, Filter, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,22 @@ import { Button } from "@/components/ui/button";
 import { adminApi, type AdminUserSummary, type AdminRole } from "@/lib/api-client";
 import { formatDate } from "@/lib/utils";
 import { toast } from "@/components/ui/toaster";
+import { AccountChrome, AccountFaq } from "@/components/admin/account-chrome";
+
+const USER_FAQS = [
+  {
+    q: "How do keyword tools unlock for a user?",
+    a: "Assign a plan on the user Units tab. Free is 10 reports/day, SEO 3,000, Pro+ 5,000. Tools are not toggled one by one.",
+  },
+  {
+    q: "Can I invite extra seats or guests?",
+    a: "Not implemented. Each signup is its own account. Invite users, Buy more, Guests, and Full Sharing stay locked.",
+  },
+  {
+    q: "Where is Query Log?",
+    a: "The Query Log tab lists stored Search rows. Activity Log is the existing admin audit log.",
+  },
+];
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
@@ -81,22 +97,17 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Users className="w-6 h-6 text-slate-700" />
-            Users
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {total.toLocaleString()} total user{total === 1 ? "" : "s"}
-          </p>
-        </div>
+    <AccountChrome
+      title="User Management"
+      subtitle={`${total.toLocaleString()} account${total === 1 ? "" : "s"}. Invite users, extra seats, and Guests stay Not implemented.`}
+      active="users"
+      extraActions={
         <Button variant="outline" size="sm" onClick={handleExport}>
           <Download className="w-4 h-4 mr-2" />
           Export CSV
         </Button>
-      </div>
+      }
+    >
 
       {/* Search + Filter toggle */}
       <div className="flex items-center gap-2">
@@ -272,20 +283,22 @@ export default function AdminUsersPage() {
             <button
               disabled={page === 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 rounded-md border border-slate-200 disabled:opacity-50"
+              className="px-3 py-1 rounded-md border border-slate-200 disabled:opacity-50 bg-white"
             >
               Prev
             </button>
             <button
               disabled={page * size >= total}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1 rounded-md border border-slate-200 disabled:opacity-50"
+              className="px-3 py-1 rounded-md border border-slate-200 disabled:opacity-50 bg-white"
             >
               Next
             </button>
           </div>
         </div>
       )}
-    </div>
+
+      <AccountFaq items={USER_FAQS} />
+    </AccountChrome>
   );
 }

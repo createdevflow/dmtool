@@ -31,14 +31,23 @@ var planCodeRegex = regexp.MustCompile(`^[a-z][a-z0-9_]{1,40}$`)
 // is bypassed, the handlers still re-check role from the context for
 // defense in depth (see each handler's first action).
 type AdminHandler struct {
-	db           *gorm.DB
-	userRepo     repository.UserRepository
-	subRepo      repository.SubscriptionRepository
-	planRepo     repository.PlanRepository
-	auditRepo    repository.AdminAuditLogRepository
-	projRepo     repository.ProjectRepository
-	activityRepo repository.UserActivityRepository
-	privKey      any // *rsa.PrivateKey — kept as any to avoid a heavy import
+	db            *gorm.DB
+	userRepo      repository.UserRepository
+	subRepo       repository.SubscriptionRepository
+	planRepo      repository.PlanRepository
+	auditRepo     repository.AdminAuditLogRepository
+	projRepo      repository.ProjectRepository
+	activityRepo  repository.UserActivityRepository
+	privKey       any // *rsa.PrivateKey — kept as any to avoid a heavy import
+	dfsConfigured bool
+}
+
+// SetDataForSEOConfigured records whether vendor keys are present.
+// The flag is connected/not connected only — keys are never returned.
+func (h *AdminHandler) SetDataForSEOConfigured(ok bool) {
+	if h != nil {
+		h.dfsConfigured = ok
+	}
 }
 
 // NewAdminHandler wires the admin endpoints. The private key is needed
@@ -71,24 +80,24 @@ func NewAdminHandler(
 // adminListUsersResponse is the paginated user-list payload.
 type adminListUsersResponse struct {
 	Users []adminUserSummary `json:"users"`
-	Total int64             `json:"total"`
-	Page  int               `json:"page"`
-	Size  int               `json:"size"`
+	Total int64              `json:"total"`
+	Page  int                `json:"page"`
+	Size  int                `json:"size"`
 }
 
 // adminUserSummary is the per-user row returned in the list and detail
 // endpoints. Includes enough to render the admin UI without further
 // lookups: id, email, role, plan code, status, signup date.
 type adminUserSummary struct {
-	ID            uint       `json:"id"`
-	Email         string     `json:"email"`
-	Name          string     `json:"name"`
-	Role          string     `json:"role"`
-	PlanCode      string     `json:"plan_code"`
-	SubStatus     string     `json:"sub_status"`
-	CreatedAt     time.Time  `json:"created_at"`
-	TrialUsedAt   *time.Time `json:"trial_used_at,omitempty"`
-	LastLoginAt   *time.Time `json:"last_login_at,omitempty"`
+	ID          uint       `json:"id"`
+	Email       string     `json:"email"`
+	Name        string     `json:"name"`
+	Role        string     `json:"role"`
+	PlanCode    string     `json:"plan_code"`
+	SubStatus   string     `json:"sub_status"`
+	CreatedAt   time.Time  `json:"created_at"`
+	TrialUsedAt *time.Time `json:"trial_used_at,omitempty"`
+	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
 }
 
 // ListUsers returns a paginated, filterable list of users. Query
@@ -193,12 +202,19 @@ func (h *AdminHandler) GetUser(c *gin.Context) {
 		utils.NotFound(c, "User not found")
 		return
 	}
-	sub, _ := h.subRepo.FindLatestByUser(u.ID)
-	audit, _ := h.auditRepo.ListByTargetUser(u.ID, 20)
+	var sub *models.Subscription
+	if h.subRepo != nil {
+		sub, _ = h.subRepo.FindLatestByUser(u.ID)
+	}
+	var audit []models.AdminAuditLog
+	if h.auditRepo != nil {
+		audit, _ = h.auditRepo.ListByTargetUser(u.ID, 20)
+	}
 	utils.Success(c, gin.H{
 		"user":         u,
 		"subscription": sub,
 		"audit_log":    audit,
+		"units":        h.userUnitsPayload(u, sub),
 	}, nil)
 }
 
@@ -272,7 +288,7 @@ func (h *AdminHandler) UpdateUser(c *gin.Context) {
 	}
 
 	after := map[string]any{
-		"role":  u.Role,
+		"role": u.Role,
 	}
 	h.writeAudit(c, u.ID, "user.update", map[string]any{
 		"before": before,
@@ -286,6 +302,7 @@ func (h *AdminHandler) UpdateUser(c *gin.Context) {
 
 	utils.Success(c, u, nil)
 }
+
 // ResetPassword generates a temporary random password, writes it
 // (hashed) over the user's existing one, and returns the temporary
 // value in the response so the admin can communicate it out-of-band.
@@ -311,9 +328,9 @@ func (h *AdminHandler) ResetPassword(c *gin.Context) {
 	}
 	h.writeAudit(c, u.ID, models.AdminAuditActionUserPasswordReset, nil)
 	utils.Success(c, gin.H{
-		"user_id":          u.ID,
+		"user_id":            u.ID,
 		"temporary_password": temp,
-		"message":          "Share this with the user securely. They should change it on first login.",
+		"message":            "Share this with the user securely. They should change it on first login.",
 	}, nil)
 }
 
@@ -338,7 +355,7 @@ func (h *AdminHandler) GetUserActivity(c *gin.Context) {
 		return
 	}
 	utils.Success(c, gin.H{
-		"user_id":   u.ID,
+		"user_id":    u.ID,
 		"activities": activities,
 	}, nil)
 }
@@ -380,9 +397,9 @@ func (h *AdminHandler) SuspendUser(c *gin.Context) {
 	}
 	h.writeAudit(c, u.ID, "user.suspend", gin.H{"reason": req.Reason})
 	utils.Success(c, gin.H{
-		"user_id":      u.ID,
-		"disabled_at":  now,
-		"message":      "User suspended",
+		"user_id":     u.ID,
+		"disabled_at": now,
+		"message":     "User suspended",
 	}, nil)
 }
 
@@ -508,12 +525,12 @@ func (h *AdminHandler) ImpersonateUser(c *gin.Context) {
 	}
 
 	h.writeAudit(c, target.ID, models.AdminAuditActionImpersonateStart, gin.H{
-		"admin_id": aID,
+		"admin_id":  aID,
 		"target_id": target.ID,
 	})
 
 	utils.Success(c, gin.H{
-		"token":         tokenStr,
+		"token": tokenStr,
 		"target": gin.H{
 			"id":    target.ID,
 			"email": target.Email,
@@ -712,9 +729,9 @@ func (h *AdminHandler) UpdatePlan(c *gin.Context) {
 		return
 	}
 	h.writeAudit(c, 0, "plan.update", gin.H{
-		"plan_id":  plan.ID,
+		"plan_id":   plan.ID,
 		"plan_code": plan.Code,
-		"changes":  updates,
+		"changes":   updates,
 	})
 	if err := h.db.First(&plan, id).Error; err == nil {
 		utils.Success(c, plan, nil)
@@ -867,11 +884,11 @@ func (h *AdminHandler) GetProject(c *gin.Context) {
 		"project": p,
 		"owner":   owner,
 		"seo": gin.H{
-			"open_issues":    openIssues,
+			"open_issues":     openIssues,
 			"critical_issues": criticalIssues,
 			"keyword_count":   keywordCount,
 		},
-		"social": latestSocial,
+		"social":   latestSocial,
 		"insights": insights,
 	}, nil)
 }
@@ -999,12 +1016,12 @@ func (h *AdminHandler) GetProjectStats(c *gin.Context) {
 	h.db.Model(&models.Project{}).Where("created_at >= ?", thirtyAgo).Count(&new30d)
 
 	utils.Success(c, gin.H{
-		"total_projects":  totalProjects,
+		"total_projects":   totalProjects,
 		"health_breakdown": healthBreakdown,
 		"goal_breakdown":   goalBreakdown,
 		"avg_health_score": avgScore,
-		"new_7d":          new7d,
-		"new_30d":         new30d,
+		"new_7d":           new7d,
+		"new_30d":          new30d,
 	}, nil)
 }
 
@@ -1044,18 +1061,18 @@ func (h *AdminHandler) ListAuditLog(c *gin.Context) {
 // surface real numbers; until then, MRR is computed from the plan
 // table's monthly_cents across all active subscriptions.
 type adminStatsResponse struct {
-	TotalUsers       int64                       `json:"total_users"`
-	NewUsers7d       int64                       `json:"new_users_7d"`
-	NewUsers30d      int64                       `json:"new_users_30d"`
-	ActiveSubs       int64                       `json:"active_subs"`
-	TrialingSubs     int64                       `json:"trialing_subs"`
-	CanceledSubs     int64                       `json:"canceled_subs"`
-	MRRCents         int64                       `json:"mrr_cents"`
-	ARRProxyCents    int64                       `json:"arr_proxy_cents"`
-	PlanBreakdown    map[string]int64            `json:"plan_breakdown"`
-	UserGrowth30d    []adminUserGrowthPoint      `json:"user_growth_30d"`
-	RecentActivity   []models.AdminAuditLog      `json:"recent_activity"`
-	RevenueAvailable bool                        `json:"revenue_available"`
+	TotalUsers       int64                  `json:"total_users"`
+	NewUsers7d       int64                  `json:"new_users_7d"`
+	NewUsers30d      int64                  `json:"new_users_30d"`
+	ActiveSubs       int64                  `json:"active_subs"`
+	TrialingSubs     int64                  `json:"trialing_subs"`
+	CanceledSubs     int64                  `json:"canceled_subs"`
+	MRRCents         int64                  `json:"mrr_cents"`
+	ARRProxyCents    int64                  `json:"arr_proxy_cents"`
+	PlanBreakdown    map[string]int64       `json:"plan_breakdown"`
+	UserGrowth30d    []adminUserGrowthPoint `json:"user_growth_30d"`
+	RecentActivity   []models.AdminAuditLog `json:"recent_activity"`
+	RevenueAvailable bool                   `json:"revenue_available"`
 	// Phase 3: project stats + feature adoption
 	TotalProjects   int64              `json:"total_projects"`
 	ProjectsNew7d   int64              `json:"projects_new_7d"`
@@ -1343,9 +1360,9 @@ func (h *AdminHandler) PlatformSocialHealth(c *gin.Context) {
 
 	// Latest social metrics per project — sum followers, avg engagement, sum reach
 	type socialAgg struct {
-		TotalFollowers  int64
-		AvgEngagement   float64
-		TotalReach      int64
+		TotalFollowers int64
+		AvgEngagement  float64
+		TotalReach     int64
 	}
 	var agg socialAgg
 	h.db.Raw(`
@@ -1432,12 +1449,12 @@ func (h *AdminHandler) PlatformSocialHealth(c *gin.Context) {
 
 	utils.Success(c, gin.H{
 		"total_social_projects": totalSocial,
-		"total_followers":      agg.TotalFollowers,
-		"avg_engagement_rate":  agg.AvgEngagement,
-		"total_reach":          agg.TotalReach,
-		"platform_breakdown":   platformBreakdown,
-		"status_breakdown":     statusBreakdown,
-		"top_projects":         topProjects,
+		"total_followers":       agg.TotalFollowers,
+		"avg_engagement_rate":   agg.AvgEngagement,
+		"total_reach":           agg.TotalReach,
+		"platform_breakdown":    platformBreakdown,
+		"status_breakdown":      statusBreakdown,
+		"top_projects":          topProjects,
 	}, nil)
 }
 
@@ -1497,14 +1514,14 @@ func (h *AdminHandler) PlatformHealth(c *gin.Context) {
 				"latency": fmt.Sprintf("%dms", dbLatency),
 			},
 			"oauth_integrations": gin.H{
-				"status":      oauthStatus,
-				"total":       totalCreds,
-				"expired":     expiredCreds,
+				"status":  oauthStatus,
+				"total":   totalCreds,
+				"expired": expiredCreds,
 			},
 			"projects": gin.H{
-				"status":       projectStatus,
-				"with_issues":  projectsWithIssues,
-				"total":        totalProjects,
+				"status":      projectStatus,
+				"with_issues": projectsWithIssues,
+				"total":       totalProjects,
 			},
 		},
 	}, nil)
@@ -1516,10 +1533,10 @@ func (h *AdminHandler) PlatformHealth(c *gin.Context) {
 func (h *AdminHandler) IntegrationsStatus(c *gin.Context) {
 	// Count credentials per provider
 	type providerStats struct {
-		Provider     string `json:"provider"`
-		Total        int64  `json:"total"`
-		Expired      int64  `json:"expired"`
-		SyncErrors   int64  `json:"sync_errors"`
+		Provider     string     `json:"provider"`
+		Total        int64      `json:"total"`
+		Expired      int64      `json:"expired"`
+		SyncErrors   int64      `json:"sync_errors"`
 		LastSyncedAt *time.Time `json:"last_synced_at"`
 	}
 
@@ -1545,6 +1562,11 @@ func (h *AdminHandler) IntegrationsStatus(c *gin.Context) {
 		"unique_users":       uniqueUsers,
 		"unique_projects":    uniqueProjects,
 		"providers":          stats,
+		"dataforseo": gin.H{
+			"configured": h.dfsConfigured,
+			"label":      "DataForSEO Labs",
+			"hint":       "Keys live in server env. This flag is connected or not connected only.",
+		},
 	}, nil)
 }
 
@@ -1650,4 +1672,3 @@ func mustHash(plaintext string) string {
 	// rest of the file.
 	return hashWithBcrypt(plaintext)
 }
-

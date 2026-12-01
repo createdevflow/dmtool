@@ -24,10 +24,10 @@ import {
   ChevronDown,
   ChevronRight,
   Shield,
-  BarChart3,
   HeartPulse,
   Blocks,
   Package,
+  FileSearch,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { readCookie, COOKIE_USER } from "@/lib/auth-cookie";
@@ -51,7 +51,7 @@ type AdminNavGroup = {
   items: AdminNavItem[];
 };
 
-const adminNavGroups: AdminNavGroup[] = [
+export const adminNavGroups: AdminNavGroup[] = [
   // ── Platform (always visible) ──
   {
     title: "Platform",
@@ -60,6 +60,8 @@ const adminNavGroups: AdminNavGroup[] = [
     items: [
       { name: "Platform Overview", href: "/admin", icon: LayoutDashboard },
       { name: "User Management", href: "/admin/users", icon: Users },
+      { name: "Subscription Info", href: "/admin/subscription-info", icon: CreditCard },
+      { name: "Query Log", href: "/admin/query-log", icon: FileSearch },
       { name: "Roles", href: "/admin/roles", icon: Shield },
       { name: "All Projects", href: "/admin/projects", icon: Globe },
     ],

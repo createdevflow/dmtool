@@ -120,6 +120,7 @@ export const navGroups: NavGroup[] = [
       {
         title: "Competitive Analysis",
         items: [
+          { name: "Organic Rankings", href: "/seo/organic-rankings", icon: TrendingUp },
           { name: "Domain Compare", href: "/seo/domain-compare", icon: Scale },
           { name: "Keyword Gap", href: "/seo/keyword-gap", icon: GitCompare },
           { name: "Content Gap", href: "/seo/content-gap", icon: FileSearch },
@@ -132,6 +133,7 @@ export const navGroups: NavGroup[] = [
         title: "Keyword Research",
         items: [
           { name: "Keyword Research", href: "/seo/keywords", icon: Search },
+          { name: "Keyword Overview", href: "/seo/keyword-overview", icon: Search },
         ],
       },
       {

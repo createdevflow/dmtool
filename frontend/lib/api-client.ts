@@ -314,6 +314,21 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.get(`/seo/domain-overview?${params.toString()}`);
   },
+  getOrganicRankings: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/organic-rankings?${params.toString()}`);
+  },
+  getKeywordOverview: (projectId: number, keyword?: string, opts?: { refresh?: boolean; fetch?: boolean; keywords?: string }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keyword) params.set("keyword", keyword);
+    if (opts?.keywords) params.set("keywords", opts.keywords);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/keyword-overview?${params.toString()}`);
+  },
   getAIVisibility: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

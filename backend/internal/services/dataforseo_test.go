@@ -46,11 +46,11 @@ func TestDomainExplorerParsesMockAPI(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.Contains(r.URL.Path, "domain_rank_overview"):
-			_, _ = w.Write([]byte(`{"status_code":20000,"status_message":"Ok.","tasks":[{"status_code":20000,"status_message":"Ok.","result":[{"target":"example.com","location_code":2840,"language_code":"en","metrics":{"organic":{"pos_1":2,"pos_2_3":5,"pos_4_10":10,"etv":1234.5,"count":40},"paid":{"etv":10,"count":3}}}]}]}`))
+			_, _ = w.Write([]byte(`{"status_code":20000,"status_message":"Ok.","tasks":[{"status_code":20000,"status_message":"Ok.","result":[{"target":"example.com","location_code":2840,"language_code":"en","metrics":{"organic":{"pos_1":2,"pos_2_3":5,"pos_4_10":10,"pos_11_20":8,"pos_21_30":5,"estimated_paid_traffic_cost":88.2,"is_up":4,"etv":1234.5,"count":40},"paid":{"etv":10,"count":3}}}]}]}`))
 		case strings.Contains(r.URL.Path, "competitors_domain"):
 			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"domain":"example.com","intersections":9,"avg_position":4.2,"full_domain_metrics":{"organic":{"etv":1,"count":1}}},{"domain":"rival.com","intersections":12,"avg_position":6.1,"full_domain_metrics":{"organic":{"etv":800.2,"count":20}}}]}]}]}`))
 		case strings.Contains(r.URL.Path, "ranked_keywords"):
-			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword_data":{"keyword":"buy widgets","keyword_info":{"search_volume":2200,"cpc":1.5},"keyword_properties":{"keyword_difficulty":44}},"ranked_serp_element":{"serp_item":{"rank_group":3,"type":"organic"}}}]}]}]}`))
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword_data":{"keyword":"buy widgets","keyword_info":{"search_volume":2200,"cpc":1.5},"keyword_properties":{"keyword_difficulty":44}},"ranked_serp_element":{"serp_item":{"rank_group":3,"type":"organic","url":"https://example.com/buy","etv":40}}}]}]}]}`))
 		case strings.Contains(r.URL.Path, "backlinks/summary"):
 			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"backlinks":99,"referring_domains":12,"rank":371,"backlinks_spam_score":8}]}]}`))
 		default:
@@ -75,6 +75,9 @@ func TestDomainExplorerParsesMockAPI(t *testing.T) {
 	if !got.OrganicOK || got.Organic.Count != 40 || got.Organic.ETV != 1234.5 {
 		t.Fatalf("organic=%+v ok=%v err=%s", got.Organic, got.OrganicOK, got.OrganicError)
 	}
+	if got.Organic.Pos11To20 != 8 || got.Organic.TrafficCost != 88.2 || got.Organic.IsUp != 4 {
+		t.Fatalf("organic extras=%+v", got.Organic)
+	}
 	if !got.BacklinksOK || got.Backlinks.Backlinks != 99 || got.Backlinks.ReferringDomains != 12 {
 		t.Fatalf("backlinks=%+v", got.Backlinks)
 	}
@@ -83,6 +86,9 @@ func TestDomainExplorerParsesMockAPI(t *testing.T) {
 	}
 	if !got.KeywordsOK || len(got.Keywords) != 1 || got.Keywords[0].Volume != 2200 || got.Keywords[0].KD != 44 {
 		t.Fatalf("keywords=%+v", got.Keywords)
+	}
+	if got.Keywords[0].URL != "https://example.com/buy" || got.Keywords[0].ETV != 40 {
+		t.Fatalf("keyword extras=%+v", got.Keywords[0])
 	}
 	if got.Keywords[0].Intent != "transactional" {
 		t.Fatalf("intent=%s", got.Keywords[0].Intent)
@@ -96,7 +102,7 @@ func TestKeywordOverviewParsesMockAPI(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword":"Buy Widgets","keyword_info":{"search_volume":2200,"cpc":1.5,"competition":0.42,"competition_level":"MEDIUM","monthly_searches":[{"year":2026,"month":9,"search_volume":2100},{"year":2026,"month":8,"search_volume":1900}],"search_volume_trend":{"monthly":12}},"keyword_properties":{"keyword_difficulty":44},"search_intent_info":{"main_intent":"commercial"},"serp_info":{"serp_item_types":["organic","featured_snippet","people_also_ask"]}},{"keyword":"cheap widgets","keyword_info":{"search_volume":80,"cpc":0.2,"keyword_difficulty":12}}]}]}]}`))
+		_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword":"Buy Widgets","keyword_info":{"search_volume":2200,"cpc":1.5,"competition":0.42,"competition_level":"MEDIUM","monthly_searches":[{"year":2026,"month":9,"search_volume":2100},{"year":2026,"month":8,"search_volume":1900}],"search_volume_trend":{"monthly":12}},"keyword_properties":{"keyword_difficulty":44},"search_intent_info":{"main_intent":"commercial"},"serp_info":{"serp_item_types":["organic","featured_snippet","people_also_ask"],"se_results_count":1850000000}},{"keyword":"cheap widgets","keyword_info":{"search_volume":80,"cpc":0.2,"keyword_difficulty":12}}]}]}]}`))
 	}))
 	t.Cleanup(srv.Close)
 	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
@@ -119,6 +125,9 @@ func TestKeywordOverviewParsesMockAPI(t *testing.T) {
 	}
 	if len(buy.MonthlySearches) != 2 || buy.MonthlySearches[0].SearchVolume != 2100 {
 		t.Fatalf("monthly=%v", buy.MonthlySearches)
+	}
+	if buy.SeResultsCount != 1850000000 {
+		t.Fatalf("results=%d", buy.SeResultsCount)
 	}
 	cheap := got["cheap widgets"]
 	if cheap.SearchVolume != 80 || cheap.KD != 12 {

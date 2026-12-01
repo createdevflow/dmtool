@@ -198,6 +198,7 @@ func (s *dataForSEO) KeywordOverview(ctx context.Context, keywords []string) (ma
 			SerpFeatures:     cleanSerpFeatures(item.SerpInfo.SerpItemTypes),
 			MonthlySearches:  copyMonthlySearches(item.KeywordInfo.MonthlySearches),
 			TrendMonthly:     item.KeywordInfo.SearchVolumeTrend.Monthly,
+			SeResultsCount:   item.SerpInfo.SeResultsCount,
 		}
 	}
 	return out, nil
@@ -1059,13 +1060,27 @@ func (s *dataForSEO) fillOrganicOverview(ctx context.Context, host string, out *
 		return fmt.Errorf("no domain rank overview for %s", host)
 	}
 	out.Organic = OrganicOverview{
-		ETV:       row.Metrics.Organic.ETV,
-		Count:     row.Metrics.Organic.Count,
-		Pos1:      row.Metrics.Organic.Pos1,
-		Pos2To3:   row.Metrics.Organic.Pos2To3,
-		Pos4To10:  row.Metrics.Organic.Pos4To10,
-		PaidETV:   row.Metrics.Paid.ETV,
-		PaidCount: row.Metrics.Paid.Count,
+		ETV:         row.Metrics.Organic.ETV,
+		Count:       row.Metrics.Organic.Count,
+		Pos1:        row.Metrics.Organic.Pos1,
+		Pos2To3:     row.Metrics.Organic.Pos2To3,
+		Pos4To10:    row.Metrics.Organic.Pos4To10,
+		Pos11To20:   row.Metrics.Organic.Pos11To20,
+		Pos21To30:   row.Metrics.Organic.Pos21To30,
+		Pos31To40:   row.Metrics.Organic.Pos31To40,
+		Pos41To50:   row.Metrics.Organic.Pos41To50,
+		Pos51To60:   row.Metrics.Organic.Pos51To60,
+		Pos61To70:   row.Metrics.Organic.Pos61To70,
+		Pos71To80:   row.Metrics.Organic.Pos71To80,
+		Pos81To90:   row.Metrics.Organic.Pos81To90,
+		Pos91To100:  row.Metrics.Organic.Pos91To100,
+		PaidETV:     row.Metrics.Paid.ETV,
+		PaidCount:   row.Metrics.Paid.Count,
+		TrafficCost: row.Metrics.Organic.EstimatedPaidTrafficCost,
+		IsNew:       row.Metrics.Organic.IsNew,
+		IsUp:        row.Metrics.Organic.IsUp,
+		IsDown:      row.Metrics.Organic.IsDown,
+		IsLost:      row.Metrics.Organic.IsLost,
 	}
 	return nil
 }
@@ -1136,12 +1151,15 @@ func (s *dataForSEO) fillRankedKeywords(ctx context.Context, host string, out *D
 			continue
 		}
 		out.Keywords = append(out.Keywords, RankedKeyword{
-			Keyword:  kw,
-			Volume:   item.KeywordData.KeywordInfo.SearchVolume,
-			CPC:      item.KeywordData.KeywordInfo.CPC,
-			KD:       item.KeywordData.KeywordProperties.KeywordDifficulty,
-			Position: item.RankedSerpElement.SerpItem.RankGroup,
-			Intent:   GuessSearchIntent(kw),
+			Keyword:     kw,
+			Volume:      item.KeywordData.KeywordInfo.SearchVolume,
+			CPC:         item.KeywordData.KeywordInfo.CPC,
+			KD:          item.KeywordData.KeywordProperties.KeywordDifficulty,
+			Position:    item.RankedSerpElement.SerpItem.RankGroup,
+			Intent:      GuessSearchIntent(kw),
+			URL:         item.RankedSerpElement.SerpItem.URL,
+			ETV:         item.RankedSerpElement.SerpItem.ETV,
+			TrafficCost: item.RankedSerpElement.SerpItem.EstimatedPaidTrafficCost,
 		})
 	}
 	return nil
@@ -1300,13 +1318,41 @@ func (r DomainExplorerResult) HasAnyData() bool {
 }
 
 type OrganicOverview struct {
-	ETV       float64 `json:"etv"`
-	Count     int     `json:"count"`
-	Pos1      int     `json:"pos_1"`
-	Pos2To3   int     `json:"pos_2_3"`
-	Pos4To10  int     `json:"pos_4_10"`
-	PaidETV   float64 `json:"paid_etv"`
-	PaidCount int     `json:"paid_count"`
+	ETV         float64 `json:"etv"`
+	Count       int     `json:"count"`
+	Pos1        int     `json:"pos_1"`
+	Pos2To3     int     `json:"pos_2_3"`
+	Pos4To10    int     `json:"pos_4_10"`
+	Pos11To20   int     `json:"pos_11_20"`
+	Pos21To30   int     `json:"pos_21_30"`
+	Pos31To40   int     `json:"pos_31_40"`
+	Pos41To50   int     `json:"pos_41_50"`
+	Pos51To60   int     `json:"pos_51_60"`
+	Pos61To70   int     `json:"pos_61_70"`
+	Pos71To80   int     `json:"pos_71_80"`
+	Pos81To90   int     `json:"pos_81_90"`
+	Pos91To100  int     `json:"pos_91_100"`
+	PaidETV     float64 `json:"paid_etv"`
+	PaidCount   int     `json:"paid_count"`
+	TrafficCost float64 `json:"traffic_cost"`
+	IsNew       int     `json:"is_new"`
+	IsUp        int     `json:"is_up"`
+	IsDown      int     `json:"is_down"`
+	IsLost      int     `json:"is_lost"`
+}
+
+func (o OrganicOverview) Top3() int { return o.Pos1 + o.Pos2To3 }
+
+func (o OrganicOverview) Mid21To50() int {
+	return o.Pos21To30 + o.Pos31To40 + o.Pos41To50
+}
+
+func (o OrganicOverview) Low51To100() int {
+	return o.Pos51To60 + o.Pos61To70 + o.Pos71To80 + o.Pos81To90 + o.Pos91To100
+}
+
+func (o OrganicOverview) FineBucketsOK() bool {
+	return o.Pos11To20+o.Mid21To50()+o.Low51To100() > 0
 }
 
 type BacklinkOverview struct {
@@ -1328,12 +1374,15 @@ type CompetitorDomain struct {
 }
 
 type RankedKeyword struct {
-	Keyword  string  `json:"keyword"`
-	Volume   int     `json:"volume"`
-	CPC      float64 `json:"cpc"`
-	KD       int     `json:"kd"`
-	Position int     `json:"position"`
-	Intent   string  `json:"intent"`
+	Keyword     string  `json:"keyword"`
+	Volume      int     `json:"volume"`
+	CPC         float64 `json:"cpc"`
+	KD          int     `json:"kd"`
+	Position    int     `json:"position"`
+	Intent      string  `json:"intent"`
+	URL         string  `json:"url,omitempty"`
+	ETV         float64 `json:"etv,omitempty"`
+	TrafficCost float64 `json:"traffic_cost,omitempty"`
 }
 
 type dfsEnvelope struct {
@@ -1352,11 +1401,25 @@ type domainRankRow struct {
 	LanguageCode string `json:"language_code"`
 	Metrics      struct {
 		Organic struct {
-			Pos1     int     `json:"pos_1"`
-			Pos2To3  int     `json:"pos_2_3"`
-			Pos4To10 int     `json:"pos_4_10"`
-			ETV      float64 `json:"etv"`
-			Count    int     `json:"count"`
+			Pos1                     int     `json:"pos_1"`
+			Pos2To3                  int     `json:"pos_2_3"`
+			Pos4To10                 int     `json:"pos_4_10"`
+			Pos11To20                int     `json:"pos_11_20"`
+			Pos21To30                int     `json:"pos_21_30"`
+			Pos31To40                int     `json:"pos_31_40"`
+			Pos41To50                int     `json:"pos_41_50"`
+			Pos51To60                int     `json:"pos_51_60"`
+			Pos61To70                int     `json:"pos_61_70"`
+			Pos71To80                int     `json:"pos_71_80"`
+			Pos81To90                int     `json:"pos_81_90"`
+			Pos91To100               int     `json:"pos_91_100"`
+			ETV                      float64 `json:"etv"`
+			Count                    int     `json:"count"`
+			EstimatedPaidTrafficCost float64 `json:"estimated_paid_traffic_cost"`
+			IsNew                    int     `json:"is_new"`
+			IsUp                     int     `json:"is_up"`
+			IsDown                   int     `json:"is_down"`
+			IsLost                   int     `json:"is_lost"`
 		} `json:"organic"`
 		Paid struct {
 			ETV   float64 `json:"etv"`
@@ -1392,8 +1455,11 @@ type rankedKeywordRow struct {
 	} `json:"keyword_data"`
 	RankedSerpElement struct {
 		SerpItem struct {
-			RankGroup int    `json:"rank_group"`
-			Type      string `json:"type"`
+			RankGroup                int     `json:"rank_group"`
+			Type                     string  `json:"type"`
+			URL                      string  `json:"url"`
+			ETV                      float64 `json:"etv"`
+			EstimatedPaidTrafficCost float64 `json:"estimated_paid_traffic_cost"`
 		} `json:"serp_item"`
 	} `json:"ranked_serp_element"`
 }
@@ -1468,6 +1534,12 @@ type KeywordLabsMetrics struct {
 	SerpFeatures     []string        `json:"serp_features"`
 	MonthlySearches  []MonthlySearch `json:"monthly_searches"`
 	TrendMonthly     *int            `json:"trend_monthly,omitempty"`
+	SeResultsCount   int64           `json:"se_results_count,omitempty"`
+}
+
+func (m KeywordLabsMetrics) HasAnyData() bool {
+	return m.SearchVolume > 0 || m.CPC > 0 || m.KD > 0 || m.Competition > 0 ||
+		m.LabsIntent != "" || len(m.SerpFeatures) > 0 || len(m.MonthlySearches) > 0 || m.SeResultsCount > 0
 }
 
 type MonthlySearch struct {
@@ -1813,7 +1885,8 @@ type keywordOverviewRow struct {
 		MainIntent string `json:"main_intent"`
 	} `json:"search_intent_info"`
 	SerpInfo struct {
-		SerpItemTypes []string `json:"serp_item_types"`
+		SerpItemTypes  []string `json:"serp_item_types"`
+		SeResultsCount int64    `json:"se_results_count"`
 	} `json:"serp_info"`
 }
 

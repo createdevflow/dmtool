@@ -66,6 +66,14 @@ type SEORepository interface {
 
 	CountDomainOverviewRequests(userID uint, since time.Time) (int, error)
 	InsertDomainOverviewRequest(userID uint, domain string) error
+
+	CountOrganicRankingsRequests(userID uint, since time.Time) (int, error)
+	InsertOrganicRankingsRequest(userID uint, domain string) error
+
+	CountKeywordOverviewRequests(userID uint, since time.Time) (int, error)
+	InsertKeywordOverviewRequest(userID uint, keyword string) error
+	FindVendorKeywordOverviewSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordOverviewSnapshot, error)
+	SaveVendorKeywordOverviewSnapshot(row *models.VendorKeywordOverviewSnapshot) error
 }
 
 type gormSEORepository struct {
@@ -575,4 +583,57 @@ func (r *gormSEORepository) CountDomainOverviewRequests(userID uint, since time.
 
 func (r *gormSEORepository) InsertDomainOverviewRequest(userID uint, domain string) error {
 	return r.db.Create(&models.DomainOverviewRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountOrganicRankingsRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.OrganicRankingsRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertOrganicRankingsRequest(userID uint, domain string) error {
+	return r.db.Create(&models.OrganicRankingsRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountKeywordOverviewRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.KeywordOverviewRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertKeywordOverviewRequest(userID uint, keyword string) error {
+	return r.db.Create(&models.KeywordOverviewRequest{UserID: userID, Keyword: keyword}).Error
+}
+
+func (r *gormSEORepository) FindVendorKeywordOverviewSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordOverviewSnapshot, error) {
+	var row models.VendorKeywordOverviewSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", keyword, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorKeywordOverviewSnapshot(row *models.VendorKeywordOverviewSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorKeywordOverviewSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", row.Keyword, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
 }

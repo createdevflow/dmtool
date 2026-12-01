@@ -69,6 +69,9 @@ func RunMigrations(database *gorm.DB) error {
 		&models.PositionTrackingCampaign{},
 		&models.SiteAuditCampaign{},
 		&models.DomainOverviewRequest{},
+		&models.OrganicRankingsRequest{},
+		&models.KeywordOverviewRequest{},
+		&models.VendorKeywordOverviewSnapshot{},
 	}
 
 	migrator := database.Migrator()

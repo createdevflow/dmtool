@@ -84,6 +84,8 @@ func Init(databaseURL string, isDev bool) *gorm.DB {
 			&models.OrganicRankingsRequest{},
 			&models.KeywordOverviewRequest{},
 			&models.VendorKeywordOverviewSnapshot{},
+			&models.KeywordMagicRequest{},
+			&models.VendorKeywordMagicSnapshot{},
 			&models.Plan{},
 			&models.Subscription{},
 			&models.UserPreference{},

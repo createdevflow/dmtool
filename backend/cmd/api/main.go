@@ -429,6 +429,7 @@ func registerSEORoutes(
 	g.GET("/seo/domain-overview", h.DomainOverview)
 	g.GET("/seo/organic-rankings", h.OrganicRankings)
 	g.GET("/seo/keyword-overview", h.KeywordOverview)
+	g.GET("/seo/keyword-magic", h.KeywordMagic)
 	g.GET("/seo/ai-visibility", h.AIVisibility)
 	g.GET("/seo/keyword-gap", h.KeywordGap)
 	g.GET("/seo/domain-compare", h.DomainCompare)

@@ -28,10 +28,12 @@ type configuredDFS struct {
 	serpResults            []services.SERPKeywordResult
 	labs                   map[string]services.KeywordLabsMetrics
 	relatedResult          services.RelatedKeywordsResult
+	magicResult            services.KeywordMagicResult
 	err                    error
 	calls                  int
 	overviewCalls          int
 	relatedCalls           int
+	magicCalls             int
 	serpCalls              int
 }
 
@@ -63,6 +65,13 @@ func (f *configuredDFS) RelatedKeywords(_ context.Context, _ string) (services.R
 		return f.relatedResult, f.err
 	}
 	return f.relatedResult, nil
+}
+func (f *configuredDFS) KeywordMagic(_ context.Context, _ string, _ int) (services.KeywordMagicResult, error) {
+	f.magicCalls++
+	if f.err != nil {
+		return f.magicResult, f.err
+	}
+	return f.magicResult, nil
 }
 func (f *configuredDFS) KeywordGap(_ context.Context, _, _ string) (services.KeywordGapResult, error) {
 	f.calls++

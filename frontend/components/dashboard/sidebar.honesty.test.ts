@@ -35,6 +35,7 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/seo/domain-overview");
     expect(all).toContain("/seo/organic-rankings");
     expect(all).toContain("/seo/keyword-overview");
+    expect(all).toContain("/seo/keyword-magic");
     expect(all).toContain("/alerts");
     expect(all).not.toContain("/ai/visual");
     expect(all).not.toContain("/social/competitors");
@@ -42,7 +43,8 @@ describe("navGroups honesty", () => {
 
   it("does not list Semrush-only tools we do not ship", () => {
     const all = names();
-    expect(all).not.toContain("Keyword Magic Tool");
+    expect(all).toContain("Keyword Magic Tool");
+    expect(all).not.toContain("Keyword Magic Tool 2.0");
     expect(all).toContain("Keyword Overview");
     expect(all).toContain("Organic Rankings");
     expect(all).not.toContain("Organic Rankings 2.0");

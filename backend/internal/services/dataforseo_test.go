@@ -169,6 +169,52 @@ func TestRelatedKeywordsParsesMockAPI(t *testing.T) {
 	}
 }
 
+func TestKeywordMagicParsesSuggestionsAndRelated(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(r.URL.Path, "keyword_suggestions") {
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[
+				{"keyword":"seo tools","keyword_info":{"search_volume":12000,"cpc":2.4,"competition":0.5,"monthly_searches":[{"year":2026,"month":8,"search_volume":11000},{"year":2026,"month":9,"search_volume":12000}]},"keyword_properties":{"keyword_difficulty":55},"search_intent_info":{"main_intent":"commercial"},"serp_info":{"serp_item_types":["organic"],"se_results_count":100}},
+				{"keyword":"best seo tools","keyword_info":{"search_volume":880,"cpc":1.1,"competition":0.3},"keyword_properties":{"keyword_difficulty":21},"search_intent_info":{"main_intent":"commercial"}}
+			]}]}]}`))
+			return
+		}
+		if strings.Contains(r.URL.Path, "related_keywords") {
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[
+				{"keyword_data":{"keyword":"keyword research","keyword_info":{"search_volume":5400,"cpc":3.2},"keyword_properties":{"keyword_difficulty":48},"search_intent_info":{"main_intent":"informational"}}}
+			]}]}]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
+	got, err := svc.KeywordMagic(context.Background(), "SEO Tools", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.SuggestionsOK || !got.RelatedOK || got.Seed != "seo tools" {
+		t.Fatalf("got=%+v", got)
+	}
+	if len(got.Suggestions) != 2 || got.Suggestions[0].Keyword != "seo tools" || got.Suggestions[0].SearchVolume != 12000 {
+		t.Fatalf("suggestions=%+v", got.Suggestions)
+	}
+	if len(got.Suggestions[0].MonthlySearches) != 2 {
+		t.Fatalf("trend=%+v", got.Suggestions[0].MonthlySearches)
+	}
+	if len(got.Related) != 1 || got.Related[0].Keyword != "keyword research" {
+		t.Fatalf("related=%+v", got.Related)
+	}
+}
+
+func TestKeywordMagicUnconfigured(t *testing.T) {
+	svc := NewDataForSEOService("", "")
+	_, err := svc.KeywordMagic(context.Background(), "widgets", 10)
+	if err != ErrDataForSEONotConfigured {
+		t.Fatalf("err=%v", err)
+	}
+}
+
 func TestRelatedKeywordsErrorDoesNotInvent(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

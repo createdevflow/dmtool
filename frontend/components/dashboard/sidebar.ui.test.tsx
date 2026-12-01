@@ -45,7 +45,8 @@ describe("Semrush two-pane user nav", () => {
     expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "SEO" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Dashboard mode" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Keyword Magic Tool")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Keyword Magic Tool" })).toBeInTheDocument();
+    expect(screen.queryByText("Keyword Magic Tool 2.0")).not.toBeInTheDocument();
     expect(screen.queryByText("Search")).not.toBeInTheDocument();
     expect(screen.queryByText("Combined")).not.toBeInTheDocument();
   });

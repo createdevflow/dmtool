@@ -23,6 +23,7 @@ const (
 	rankedKeywordLimit     = 15
 	competitorLimit        = 8
 	keywordOverviewLimit   = 30
+	keywordMagicLimit      = 50
 	backlinkGapLimit       = 15
 	referringDomainsLimit  = 15
 )
@@ -37,6 +38,7 @@ type DataForSEOService interface {
 	AIVisibility(ctx context.Context, domain string) (AIVisibilityResult, error)
 	KeywordOverview(ctx context.Context, keywords []string) (map[string]KeywordLabsMetrics, error)
 	RelatedKeywords(ctx context.Context, seed string) (RelatedKeywordsResult, error)
+	KeywordMagic(ctx context.Context, seed string, limit int) (KeywordMagicResult, error)
 	KeywordGap(ctx context.Context, target, competitor string) (KeywordGapResult, error)
 	DomainCompare(ctx context.Context, target, competitor string) (DomainCompareResult, error)
 	ContentGap(ctx context.Context, target, competitor string) (ContentGapResult, error)
@@ -266,6 +268,141 @@ func (s *dataForSEO) RelatedKeywords(ctx context.Context, seed string) (RelatedK
 		})
 	}
 	return out, nil
+}
+
+// KeywordMagic returns Labs keyword suggestions (terms that contain the seed)
+// plus related-searches ideas. limit is clamped to keywordMagicLimit.
+// Results are not written to dashboard metrics.
+func (s *dataForSEO) KeywordMagic(ctx context.Context, seed string, limit int) (KeywordMagicResult, error) {
+	out := KeywordMagicResult{
+		Source:       "dataforseo",
+		LocationCode: DataForSEOLocation,
+		LocationName: DataForSEOLocationName,
+		LanguageCode: DataForSEOLanguage,
+		FetchedAt:    time.Now().UTC(),
+		Suggestions:  []MagicKeyword{},
+		Related:      []MagicKeyword{},
+	}
+	if !s.Configured() {
+		return out, ErrDataForSEONotConfigured
+	}
+	cleaned := uniqueKeywordList([]string{seed}, 1)
+	if len(cleaned) == 0 {
+		return out, fmt.Errorf("invalid keyword")
+	}
+	out.Seed = cleaned[0]
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > keywordMagicLimit {
+		limit = keywordMagicLimit
+	}
+	out.Limit = limit
+
+	if err := s.fillKeywordMagicSuggestions(ctx, out.Seed, limit, &out); err != nil {
+		out.SuggestionsError = err.Error()
+	} else {
+		out.SuggestionsOK = true
+	}
+	if err := s.fillKeywordMagicRelated(ctx, out.Seed, limit, &out); err != nil {
+		out.RelatedError = err.Error()
+	} else {
+		out.RelatedOK = true
+	}
+	if !out.SuggestionsOK && !out.RelatedOK {
+		msg := out.SuggestionsError
+		if msg == "" {
+			msg = out.RelatedError
+		}
+		return out, fmt.Errorf("%s", msg)
+	}
+	return out, nil
+}
+
+func (s *dataForSEO) fillKeywordMagicSuggestions(ctx context.Context, seed string, limit int, out *KeywordMagicResult) error {
+	raw, err := s.postLive(ctx, "/v3/dataforseo_labs/google/keyword_suggestions/live", map[string]any{
+		"keyword":             seed,
+		"location_code":       DataForSEOLocation,
+		"language_code":       DataForSEOLanguage,
+		"include_seed_keyword": true,
+		"include_serp_info":   true,
+		"limit":               limit,
+		"order_by":            []string{"keyword_info.search_volume,desc"},
+	})
+	if err != nil {
+		return err
+	}
+	var wrap []struct {
+		Items []keywordOverviewRow `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &wrap); err != nil {
+		return err
+	}
+	if len(wrap) == 0 {
+		return nil
+	}
+	for _, item := range wrap[0].Items {
+		row := magicKeywordFromRow(item, "suggestion")
+		if row.Keyword == "" {
+			continue
+		}
+		out.Suggestions = append(out.Suggestions, row)
+	}
+	return nil
+}
+
+func (s *dataForSEO) fillKeywordMagicRelated(ctx context.Context, seed string, limit int, out *KeywordMagicResult) error {
+	raw, err := s.postLive(ctx, "/v3/dataforseo_labs/google/related_keywords/live", map[string]any{
+		"keyword":           seed,
+		"location_code":     DataForSEOLocation,
+		"language_code":     DataForSEOLanguage,
+		"depth":             1,
+		"limit":             limit,
+		"include_serp_info": true,
+	})
+	if err != nil {
+		return err
+	}
+	var wrap []struct {
+		Items []struct {
+			KeywordData keywordOverviewRow `json:"keyword_data"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &wrap); err != nil {
+		return err
+	}
+	if len(wrap) == 0 {
+		return nil
+	}
+	for _, item := range wrap[0].Items {
+		row := magicKeywordFromRow(item.KeywordData, "related")
+		if row.Keyword == "" || row.Keyword == seed {
+			continue
+		}
+		out.Related = append(out.Related, row)
+	}
+	return nil
+}
+
+func magicKeywordFromRow(item keywordOverviewRow, source string) MagicKeyword {
+	kw := strings.ToLower(strings.TrimSpace(item.Keyword))
+	kd := item.KeywordProperties.KeywordDifficulty
+	if kd == 0 {
+		kd = item.KeywordInfo.KeywordDifficulty
+	}
+	return MagicKeyword{
+		Keyword:          kw,
+		SearchVolume:     item.KeywordInfo.SearchVolume,
+		CPC:              item.KeywordInfo.CPC,
+		KD:               kd,
+		Competition:      item.KeywordInfo.Competition,
+		CompetitionLevel: strings.ToUpper(strings.TrimSpace(item.KeywordInfo.CompetitionLevel)),
+		LabsIntent:       strings.ToLower(strings.TrimSpace(item.SearchIntentInfo.MainIntent)),
+		SerpFeatures:     cleanSerpFeatures(item.SerpInfo.SerpItemTypes),
+		MonthlySearches:  copyMonthlySearches(item.KeywordInfo.MonthlySearches),
+		SeResultsCount:   item.SerpInfo.SeResultsCount,
+		Source:           source,
+	}
 }
 
 func cleanSerpFeatures(raw []string) []string {
@@ -1571,6 +1708,41 @@ type RelatedKeywordsResult struct {
 
 func (r RelatedKeywordsResult) HasAnyData() bool {
 	return r.RelatedOK
+}
+
+type MagicKeyword struct {
+	Keyword          string          `json:"keyword"`
+	SearchVolume     int             `json:"search_volume"`
+	CPC              float64         `json:"cpc"`
+	KD               int             `json:"kd"`
+	Competition      float64         `json:"competition"`
+	CompetitionLevel string          `json:"competition_level"`
+	LabsIntent       string          `json:"labs_intent"`
+	SerpFeatures     []string        `json:"serp_features"`
+	MonthlySearches  []MonthlySearch `json:"monthly_searches"`
+	SeResultsCount   int64           `json:"se_results_count,omitempty"`
+	Source           string          `json:"source"`
+}
+
+type KeywordMagicResult struct {
+	Seed              string         `json:"seed"`
+	Source            string         `json:"source"`
+	LocationCode      int            `json:"location_code"`
+	LocationName      string         `json:"location_name"`
+	LanguageCode      string         `json:"language_code"`
+	Limit             int            `json:"limit"`
+	Suggestions       []MagicKeyword `json:"suggestions"`
+	SuggestionsOK     bool           `json:"suggestions_ok"`
+	SuggestionsError  string         `json:"suggestions_error,omitempty"`
+	Related           []MagicKeyword `json:"related"`
+	RelatedOK         bool           `json:"related_ok"`
+	RelatedError      string         `json:"related_error,omitempty"`
+	FetchedAt         time.Time      `json:"fetched_at"`
+	Cached            bool           `json:"cached"`
+}
+
+func (r KeywordMagicResult) HasAnyData() bool {
+	return r.SuggestionsOK || r.RelatedOK
 }
 
 type KeywordGapResult struct {

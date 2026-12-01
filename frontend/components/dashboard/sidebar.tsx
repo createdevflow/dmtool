@@ -18,6 +18,7 @@ import {
   PenTool,
   Globe,
   Sparkles,
+  Wand2,
   Eye,
   GitCompare,
   Scale,
@@ -71,7 +72,7 @@ export type NavGroup = {
 };
 
 // Honesty sprint: Visual AI and Profile Discovery stay omitted.
-// Semrush-only tools we do not have (Keyword Magic, Organic Rankings 2.0,
+// Semrush-only tools we do not have (Keyword Magic Tool 2.0, Organic Rankings 2.0,
 // Local, Ad, AI PR, Apps, Traffic & Market) stay omitted.
 //
 // phase8 nav_audit.js parses the navGroups literal below and checks every
@@ -134,6 +135,7 @@ export const navGroups: NavGroup[] = [
         items: [
           { name: "Keyword Research", href: "/seo/keywords", icon: Search },
           { name: "Keyword Overview", href: "/seo/keyword-overview", icon: Search },
+          { name: "Keyword Magic Tool", href: "/seo/keyword-magic", icon: Wand2 },
         ],
       },
       {

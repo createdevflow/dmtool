@@ -74,6 +74,11 @@ type SEORepository interface {
 	InsertKeywordOverviewRequest(userID uint, keyword string) error
 	FindVendorKeywordOverviewSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordOverviewSnapshot, error)
 	SaveVendorKeywordOverviewSnapshot(row *models.VendorKeywordOverviewSnapshot) error
+
+	CountKeywordMagicRequests(userID uint, since time.Time) (int, error)
+	InsertKeywordMagicRequest(userID uint, keyword string) error
+	FindVendorKeywordMagicSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordMagicSnapshot, error)
+	SaveVendorKeywordMagicSnapshot(row *models.VendorKeywordMagicSnapshot) error
 }
 
 type gormSEORepository struct {
@@ -624,6 +629,47 @@ func (r *gormSEORepository) SaveVendorKeywordOverviewSnapshot(row *models.Vendor
 		return nil
 	}
 	var existing models.VendorKeywordOverviewSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", row.Keyword, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountKeywordMagicRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.KeywordMagicRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertKeywordMagicRequest(userID uint, keyword string) error {
+	return r.db.Create(&models.KeywordMagicRequest{UserID: userID, Keyword: keyword}).Error
+}
+
+func (r *gormSEORepository) FindVendorKeywordMagicSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorKeywordMagicSnapshot, error) {
+	var row models.VendorKeywordMagicSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", keyword, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorKeywordMagicSnapshot(row *models.VendorKeywordMagicSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorKeywordMagicSnapshot
 	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", row.Keyword, row.LocationCode, row.LanguageCode).
 		First(&existing).Error
 	if err == nil {

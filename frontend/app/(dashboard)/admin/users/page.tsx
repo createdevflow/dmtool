@@ -10,22 +10,7 @@ import { Button } from "@/components/ui/button";
 import { adminApi, type AdminUserSummary, type AdminRole } from "@/lib/api-client";
 import { formatDate } from "@/lib/utils";
 import { toast } from "@/components/ui/toaster";
-import { AccountChrome, AccountFaq } from "@/components/admin/account-chrome";
-
-const USER_FAQS = [
-  {
-    q: "How do keyword tools unlock for a user?",
-    a: "Assign a plan on the user Units tab. Free is 10 reports/day, SEO 3,000, Pro+ 5,000. Tools are not toggled one by one.",
-  },
-  {
-    q: "Can I invite extra seats or guests?",
-    a: "Not implemented. Each signup is its own account. Invite users, Buy more, Guests, and Full Sharing stay locked.",
-  },
-  {
-    q: "Where is Query Log?",
-    a: "The Query Log tab lists stored Search rows. Activity Log is the existing admin audit log.",
-  },
-];
+import { AccountChrome } from "@/components/admin/account-chrome";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
@@ -98,9 +83,8 @@ export default function AdminUsersPage() {
 
   return (
     <AccountChrome
-      title="User Management"
-      subtitle={`${total.toLocaleString()} account${total === 1 ? "" : "s"}. Invite users, extra seats, and Guests stay Not implemented.`}
-      active="users"
+      title="Users"
+      subtitle={`${total.toLocaleString()} account${total === 1 ? "" : "s"}. Open a row to assign a plan and see daily units.`}
       extraActions={
         <Button variant="outline" size="sm" onClick={handleExport}>
           <Download className="w-4 h-4 mr-2" />
@@ -298,7 +282,6 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <AccountFaq items={USER_FAQS} />
     </AccountChrome>
   );
 }

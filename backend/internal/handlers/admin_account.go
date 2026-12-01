@@ -69,8 +69,7 @@ func (h *AdminHandler) SubscriptionInfo(c *gin.Context) {
 			{"plan_code": models.PlanCodeProYearly, "plan_label": "Pro+", "reports_per_day": 5000},
 		},
 		"honesty": "Limits follow each user's plan (Free 10 / SEO 3,000 / Pro+ 5,000 / staff Advanced 10,000). " +
-			"Usage is counted from stored Search rows. Empty stays —. Extra seats, shared pools, Guest list, " +
-			"Full Sharing, and Stripe charges stay Not implemented.",
+			"Usage is counted from stored Search rows. Empty stays —.",
 	}, nil)
 }
 
@@ -171,7 +170,7 @@ SELECT user_id, created_at, query, report_type FROM (
 		"total":   total,
 		"page":    page,
 		"size":    size,
-		"honesty": "Query Log is stored Search rows (Google United States desktop). Historical queries stay Not implemented. Empty stays —.",
+		"honesty": "Query Log is stored Search rows (Google United States desktop). Empty stays —.",
 	}, nil)
 }
 
@@ -262,7 +261,7 @@ func (h *AdminHandler) AssignPlan(c *gin.Context) {
 		"user_id":      u.ID,
 		"subscription": updated,
 		"units":        h.userUnitsPayload(u, updated),
-		"honesty":      "Plan assignment changes unit caps. Stripe charge stays Not implemented.",
+		"honesty":      "Plan assignment changes unit caps. It does not charge a card.",
 	}, nil)
 }
 

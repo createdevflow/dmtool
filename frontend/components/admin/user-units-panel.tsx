@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Lock } from "lucide-react";
 import type { AdminUserUnits } from "@/lib/api-client";
 import { dash } from "./account-chrome";
 
@@ -68,8 +67,8 @@ export function UserUnitsPanel({
           </button>
         </form>
       </div>
-      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
-        Plan assignment changes unit caps. Stripe charge stays Not implemented.
+      <p className="text-xs text-slate-500">
+        Assigning a plan changes this user’s daily caps. It does not charge a card.
       </p>
 
       <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -105,17 +104,6 @@ export function UserUnitsPanel({
         </table>
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <h3 className="text-sm font-semibold text-slate-900">Team features</h3>
-        <ul className="mt-2 space-y-1.5 text-sm text-slate-500">
-          {(units.locked || []).map((l) => (
-            <li key={l.key} className="inline-flex items-center gap-1.5 mr-4">
-              <Lock className="w-3 h-3" />
-              {l.key.replace(/_/g, " ")} · {l.label || "Not implemented"}
-            </li>
-          ))}
-        </ul>
-      </div>
       {units.honesty ? <p className="text-[11px] text-slate-400">{units.honesty}</p> : null}
     </div>
   );

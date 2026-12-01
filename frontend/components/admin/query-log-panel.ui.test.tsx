@@ -28,12 +28,12 @@ describe("Query Log", () => {
     render(<QueryLogPanel />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Query Log" })).toBeInTheDocument());
     expect(screen.getByText(/No matching searches/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "FAQ" })).toBeInTheDocument();
-    expect(screen.getByText("What is Query Log?")).toBeInTheDocument();
     expect(screen.queryByText("best crm")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not implemented")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "FAQ" })).not.toBeInTheDocument();
   });
 
-  it("renders a stored Search row and marks Historical Not implemented", async () => {
+  it("renders a stored Search row", async () => {
     queryLog.mockResolvedValue({
       data: {
         data: {
@@ -63,6 +63,7 @@ describe("Query Log", () => {
     expect(screen.getAllByText("Keyword Overview").length).toBeGreaterThan(0);
     expect(screen.getByText("United States")).toBeInTheDocument();
     expect(screen.getByText("owner@x")).toBeInTheDocument();
-    expect(screen.getAllByText("Not implemented").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Historical")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not implemented")).not.toBeInTheDocument();
   });
 });

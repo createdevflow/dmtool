@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { adminApi, type AdminQueryLogEntry } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/utils";
-import { AccountChrome, AccountFaq, dash } from "./account-chrome";
+import { AccountChrome, dash } from "./account-chrome";
 
 const REPORT_TYPES = [
   "Keyword Overview",
@@ -14,25 +14,6 @@ const REPORT_TYPES = [
   "Domain Overview",
   "Organic Rankings",
   "Top Pages",
-];
-
-const FAQS = [
-  {
-    q: "What is Query Log?",
-    a: "Every stored Search on Keyword Overview, Keyword Magic Tool, Keyword Strategy Builder, Saved Keywords, Domain Overview, Organic Rankings, and Top Pages. Rows come from the request tables, never invented.",
-  },
-  {
-    q: "Which database is recorded?",
-    a: "Google United States, English, desktop. Other countries and devices stay Not implemented.",
-  },
-  {
-    q: "What does Historical mean?",
-    a: "Semrush marks whether a lookup used historical data. DMTool does not store that flag, so Historical stays Not implemented.",
-  },
-  {
-    q: "Does opening this page spend units?",
-    a: "No. Query Log is a read of stored Search rows.",
-  },
 ];
 
 export function QueryLogPanel() {
@@ -71,8 +52,7 @@ export function QueryLogPanel() {
   return (
     <AccountChrome
       title="Query Log"
-      subtitle="Stored Search rows across keyword and competitive-analysis tools."
-      active="query-log"
+      subtitle="Stored Search rows. Opening this page does not spend units."
     >
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -118,7 +98,6 @@ export function QueryLogPanel() {
                 <th className="px-4 py-3 font-medium">Database</th>
                 <th className="px-4 py-3 font-medium">Report type</th>
                 <th className="px-4 py-3 font-medium">Query</th>
-                <th className="px-4 py-3 font-medium">Historical</th>
               </tr>
             </thead>
             <tbody>
@@ -134,7 +113,6 @@ export function QueryLogPanel() {
                   <td className="px-4 py-3 text-slate-700">{dash(e.database)}</td>
                   <td className="px-4 py-3 text-slate-700">{dash(e.report_type)}</td>
                   <td className="px-4 py-3 text-slate-900">{dash(e.query)}</td>
-                  <td className="px-4 py-3 text-slate-400">{e.historical?.label || "Not implemented"}</td>
                 </tr>
               ))}
             </tbody>
@@ -168,7 +146,6 @@ export function QueryLogPanel() {
         </div>
       ) : null}
 
-      <AccountFaq items={FAQS} />
       {honesty ? <p className="text-[11px] text-slate-400">{honesty}</p> : null}
     </AccountChrome>
   );

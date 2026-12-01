@@ -407,7 +407,7 @@ export default function AdminUserDetailPage() {
               units={units}
               busy={busy}
               onAssign={async (planCode) => {
-                if (!confirm("Assigning a plan changes unit caps. Stripe charge stays Not implemented. Continue?")) return;
+                if (!confirm("Assigning a plan changes this user’s daily caps. It does not charge a card. Continue?")) return;
                 setBusy(true);
                 try {
                   const r = await adminApi.assignPlan(id, planCode);

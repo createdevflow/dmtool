@@ -1,28 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
 import { adminApi, type AdminSubscriptionInfo } from "@/lib/api-client";
-import { AccountChrome, AccountFaq, dash } from "./account-chrome";
-
-const FAQS = [
-  {
-    q: "How do keyword tools unlock?",
-    a: "The user’s plan_code sets daily reports (Free 10 / SEO 3,000 / Pro+ 5,000). Staff admin uses Advanced 10,000. Tools are not toggled per user.",
-  },
-  {
-    q: "Where do remaining units come from?",
-    a: "Stored Search rows for the current UTC day (or month for Keyword Strategy Builder). Empty stays —.",
-  },
-  {
-    q: "Can I buy extra seats or API units?",
-    a: "Not implemented. Each signup is its own account. Vendor spend is DataForSEO, not Semrush API units.",
-  },
-  {
-    q: "Does assigning a plan charge Stripe?",
-    a: "No. Assigning a plan only changes unit caps. Stripe charge stays Not implemented.",
-  },
-];
+import { AccountChrome, dash } from "./account-chrome";
 
 export function SubscriptionInfoPanel() {
   const [data, setData] = useState<AdminSubscriptionInfo | null>(null);
@@ -49,9 +29,7 @@ export function SubscriptionInfoPanel() {
   return (
     <AccountChrome
       title="Subscription Info"
-      subtitle="Plan unit catalog and real Search usage. Extra seats, shared pools, and Stripe charges stay Not implemented."
-      showTeamActions={false}
-      showTabs={false}
+      subtitle="Plan caps and real Search usage. Assign a plan on the user Units tab."
     >
       {loading ? (
         <div className="p-8 text-center text-slate-400">Loading…</div>
@@ -59,36 +37,20 @@ export function SubscriptionInfoPanel() {
         <div className="p-8 text-center text-slate-500">Subscription Info is unavailable.</div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">DataForSEO Labs</div>
-              <div className="mt-2 text-lg font-semibold text-slate-900">
-                {data.dataforseo?.configured ? "Connected" : "Not connected"}
-              </div>
-              <p className="text-xs text-slate-500 mt-1">{data.dataforseo?.hint || "—"}</p>
+          <div className="rounded-lg border border-slate-200 bg-white p-4 max-w-xl">
+            <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+              {data.dataforseo?.label || "DataForSEO Labs"}
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">Seats</div>
-              <div className="mt-2 text-lg font-semibold text-slate-400 inline-flex items-center gap-1">
-                {data.seats?.label || "Not implemented"}
-                <Lock className="w-3.5 h-3.5" />
-              </div>
-              <p className="text-xs text-slate-500 mt-1">{data.seats?.hint || "—"}</p>
+            <div className="mt-2 text-lg font-semibold text-slate-900">
+              {data.dataforseo?.configured ? "Connected" : "Not connected"}
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">API units</div>
-              <div className="mt-2 text-lg font-semibold text-slate-400 inline-flex items-center gap-1">
-                {data.api_units?.label || "Not implemented"}
-                <Lock className="w-3.5 h-3.5" />
-              </div>
-              <p className="text-xs text-slate-500 mt-1">{data.api_units?.hint || "—"}</p>
-            </div>
+            <p className="text-xs text-slate-500 mt-1">{data.dataforseo?.hint || "—"}</p>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
               <h2 className="text-sm font-semibold text-slate-900">Plan catalog</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Daily reports for Keyword Overview / Magic / competitive lookups.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Daily reports for Keyword Overview, Magic, and competitive lookups.</p>
             </div>
             <table className="w-full text-sm">
               <thead>
@@ -113,7 +75,7 @@ export function SubscriptionInfoPanel() {
           <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
               <h2 className="text-sm font-semibold text-slate-900">Platform usage</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Real Search rows. Sharing stays {data.sharing?.label || "Not implemented"}.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Counts from stored Search rows for today (or this month for Strategy Builder).</p>
             </div>
             <table className="w-full text-sm">
               <thead>
@@ -143,7 +105,6 @@ export function SubscriptionInfoPanel() {
             </table>
           </div>
 
-          <AccountFaq items={FAQS} />
           {data.honesty ? <p className="text-[11px] text-slate-400">{data.honesty}</p> : null}
         </>
       )}

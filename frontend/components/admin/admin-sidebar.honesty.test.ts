@@ -18,13 +18,15 @@ function names() {
   return adminNavGroups.flatMap((g) => g.items.map((i) => i.name));
 }
 
-describe("adminNavGroups Semrush account admin", () => {
-  it("lists User Management, Subscription Info, and Query Log", () => {
+describe("adminNavGroups staff admin", () => {
+  it("lists working Users, Subscription Info, and Query Log", () => {
     expect(hrefs()).toContain("/admin/users");
     expect(hrefs()).toContain("/admin/subscription-info");
     expect(hrefs()).toContain("/admin/query-log");
-    expect(names()).toContain("User Management");
+    expect(names()).toContain("Users");
     expect(names()).toContain("Subscription Info");
     expect(names()).toContain("Query Log");
+    expect(names()).not.toContain("Guests");
+    expect(names()).not.toContain("Invite users");
   });
 });

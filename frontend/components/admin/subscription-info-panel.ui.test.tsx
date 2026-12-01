@@ -40,15 +40,16 @@ describe("Subscription Info", () => {
     });
   });
 
-  it("shows DataForSEO not connected, Free 10/day, and locked seats", async () => {
+  it("shows DataForSEO not connected and Free 10/day without locked seat cards", async () => {
     render(<SubscriptionInfoPanel />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Subscription Info" })).toBeInTheDocument());
     expect(screen.getByText("Not connected")).toBeInTheDocument();
     expect(screen.getByText("Free")).toBeInTheDocument();
     expect(screen.getByText("10")).toBeInTheDocument();
     expect(screen.getByText("Keyword Overview")).toBeInTheDocument();
-    expect(screen.getAllByText("Not implemented").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: "FAQ" })).toBeInTheDocument();
+    expect(screen.queryByText("Seats")).not.toBeInTheDocument();
+    expect(screen.queryByText("API units")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not implemented")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Invite users/ })).not.toBeInTheDocument();
   });
 });

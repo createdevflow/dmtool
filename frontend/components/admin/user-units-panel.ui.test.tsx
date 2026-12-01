@@ -20,12 +20,13 @@ const freeUnits: AdminUserUnits = {
 };
 
 describe("UserUnitsPanel", () => {
-  it("shows Free 10/day and locked team features", () => {
+  it("shows Free 10/day without locked team features", () => {
     render(<UserUnitsPanel units={freeUnits} onAssign={vi.fn()} />);
     expect(screen.getByText("Keyword Overview")).toBeInTheDocument();
     expect(screen.getAllByText("10").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Stripe charge stays Not implemented/)).toBeInTheDocument();
-    expect(screen.getByText(/invite users/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not charge a card/i)).toBeInTheDocument();
+    expect(screen.queryByText(/invite users/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Team features")).not.toBeInTheDocument();
   });
 
   it("submits assign plan", async () => {

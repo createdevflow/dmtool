@@ -39,6 +39,9 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/seo/keyword-magic");
     expect(all).toContain("/seo/keyword-strategy");
     expect(all).toContain("/seo/saved-keywords");
+    expect(all).toContain("/seo/topic-research");
+    expect(all).toContain("/seo/content-template");
+    expect(all).toContain("/seo/seo-writing-assistant");
     expect(all).toContain("/alerts");
     expect(all).not.toContain("/ai/visual");
     expect(all).not.toContain("/social/competitors");
@@ -53,11 +56,16 @@ describe("navGroups honesty", () => {
     expect(all).toContain("Keyword Overview");
     expect(all).toContain("Organic Rankings");
     expect(all).toContain("Top Pages");
+    expect(all).toContain("Topic Research");
+    expect(all).toContain("SEO Content Template");
+    expect(all).toContain("SEO Writing Assistant");
     expect(all).not.toContain("Organic Rankings 2.0");
     expect(all).not.toContain("Local");
     expect(all).not.toContain("AI PR");
     expect(all).not.toContain("Apps");
     expect(all).not.toContain("Traffic & Market");
+    expect(all).not.toContain("Topic Finder");
+    expect(all).not.toContain("AI Article Generator");
     expect(all).not.toContain("Content Ideas");
   });
 });

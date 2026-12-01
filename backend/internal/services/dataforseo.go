@@ -49,6 +49,8 @@ type DataForSEOService interface {
 	BacklinkExplorer(ctx context.Context, domain string) (BacklinkExplorerResult, error)
 	AIVisibilityGap(ctx context.Context, target, competitor string) (AIVisibilityGapResult, error)
 	OrganicSERP(ctx context.Context, engine, device string, locationCode int, languageCode string, keywords, domains []string) ([]SERPKeywordResult, error)
+	ContentIdeasSERP(ctx context.Context, keyword, device string, depth int) (SERPKeywordResult, error)
+	RankedKeywordList(ctx context.Context, domain string, limit int) ([]RankedKeyword, error)
 }
 
 type dataForSEO struct {

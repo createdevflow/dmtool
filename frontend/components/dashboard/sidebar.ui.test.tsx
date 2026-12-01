@@ -50,6 +50,9 @@ describe("Semrush two-pane user nav", () => {
     expect(screen.getByRole("link", { name: "Keyword Magic Tool" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Keyword Strategy Builder" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saved Keywords" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Topic Research" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SEO Content Template" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SEO Writing Assistant" })).toBeInTheDocument();
     expect(screen.queryByText("Keyword Magic Tool 2.0")).not.toBeInTheDocument();
     expect(screen.queryByText("Search")).not.toBeInTheDocument();
     expect(screen.queryByText("Combined")).not.toBeInTheDocument();

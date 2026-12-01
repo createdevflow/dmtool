@@ -39,6 +39,7 @@ type SERPItem struct {
 	Domain       string `json:"domain"`
 	URL          string `json:"url"`
 	Title        string `json:"title"`
+	Description  string `json:"description,omitempty"`
 }
 
 // SERPRank is a domain's position on one SERP.
@@ -200,6 +201,7 @@ type serpLiveResult struct {
 		Domain       string `json:"domain"`
 		URL          string `json:"url"`
 		Title        string `json:"title"`
+		Description  string `json:"description"`
 	} `json:"items"`
 	ItemTypes []string `json:"item_types"`
 }
@@ -228,6 +230,7 @@ func parseSERPItems(raw json.RawMessage) ([]SERPItem, []string, error) {
 			Domain:       NormalizeDomain(it.Domain),
 			URL:          it.URL,
 			Title:        it.Title,
+			Description:  it.Description,
 		})
 	}
 	return items, features, nil

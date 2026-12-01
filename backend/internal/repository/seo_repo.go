@@ -102,6 +102,27 @@ type SEORepository interface {
 	SaveSavedKeywordList(row *models.SavedKeywordList) error
 	ListSavedKeywordItems(listID, userID uint) ([]models.SavedKeywordItem, error)
 	SaveSavedKeywordItem(row *models.SavedKeywordItem) error
+
+	CountTopicResearchRequests(userID uint) (int, error)
+	InsertTopicResearchRequest(userID uint, keyword, competitor string) error
+	FindVendorTopicResearchSnapshot(keyword, competitor string, locationCode int, languageCode string) (*models.VendorTopicResearchSnapshot, error)
+	SaveVendorTopicResearchSnapshot(row *models.VendorTopicResearchSnapshot) error
+
+	CountContentTemplateRequests(userID uint) (int, error)
+	SumContentTemplateUnits(userID uint, since time.Time) (int, error)
+	InsertContentTemplateRequest(userID uint, keywords string, units int) error
+	FindVendorContentTemplateSnapshot(keywordKey, device string, locationCode int, languageCode string) (*models.VendorContentTemplateSnapshot, error)
+	SaveVendorContentTemplateSnapshot(row *models.VendorContentTemplateSnapshot) error
+	SaveSEOContentTemplate(row *models.SEOContentTemplate) error
+	FindSEOContentTemplate(id, userID uint) (*models.SEOContentTemplate, error)
+	ListSEOContentTemplates(userID, projectID uint) ([]models.SEOContentTemplate, error)
+
+	CountSWADocuments(userID uint) (int, error)
+	ListSWADocuments(userID, projectID uint) ([]models.SWADocument, error)
+	FindSWADocument(id, userID uint) (*models.SWADocument, error)
+	SaveSWADocument(row *models.SWADocument) error
+	SumSWAWords(userID uint, since *time.Time) (int, error)
+	InsertSWAWordUse(userID uint, words int) error
 }
 
 type gormSEORepository struct {
@@ -874,4 +895,175 @@ func (r *gormSEORepository) SaveSavedKeywordItem(row *models.SavedKeywordItem) e
 		return r.db.Create(row).Error
 	}
 	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) CountTopicResearchRequests(userID uint) (int, error) {
+	var n int64
+	err := r.db.Model(&models.TopicResearchRequest{}).Where("user_id = ?", userID).Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertTopicResearchRequest(userID uint, keyword, competitor string) error {
+	return r.db.Create(&models.TopicResearchRequest{UserID: userID, Keyword: keyword, Competitor: competitor}).Error
+}
+
+func (r *gormSEORepository) FindVendorTopicResearchSnapshot(keyword, competitor string, locationCode int, languageCode string) (*models.VendorTopicResearchSnapshot, error) {
+	var row models.VendorTopicResearchSnapshot
+	err := r.db.Where("keyword = ? AND competitor = ? AND location_code = ? AND language_code = ?", keyword, competitor, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorTopicResearchSnapshot(row *models.VendorTopicResearchSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorTopicResearchSnapshot
+	err := r.db.Where("keyword = ? AND competitor = ? AND location_code = ? AND language_code = ?", row.Keyword, row.Competitor, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountContentTemplateRequests(userID uint) (int, error) {
+	var n int64
+	err := r.db.Model(&models.ContentTemplateRequest{}).Where("user_id = ?", userID).Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) SumContentTemplateUnits(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.ContentTemplateRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Select("COALESCE(SUM(units),0)").
+		Scan(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertContentTemplateRequest(userID uint, keywords string, units int) error {
+	if units < 1 {
+		units = 1
+	}
+	return r.db.Create(&models.ContentTemplateRequest{UserID: userID, Keywords: keywords, Units: units}).Error
+}
+
+func (r *gormSEORepository) FindVendorContentTemplateSnapshot(keywordKey, device string, locationCode int, languageCode string) (*models.VendorContentTemplateSnapshot, error) {
+	var row models.VendorContentTemplateSnapshot
+	err := r.db.Where("keyword_key = ? AND device = ? AND location_code = ? AND language_code = ?", keywordKey, device, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorContentTemplateSnapshot(row *models.VendorContentTemplateSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorContentTemplateSnapshot
+	err := r.db.Where("keyword_key = ? AND device = ? AND location_code = ? AND language_code = ?", row.KeywordKey, row.Device, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) SaveSEOContentTemplate(row *models.SEOContentTemplate) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) FindSEOContentTemplate(id, userID uint) (*models.SEOContentTemplate, error) {
+	var row models.SEOContentTemplate
+	err := r.db.Where("id = ? AND user_id = ?", id, userID).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) ListSEOContentTemplates(userID, projectID uint) ([]models.SEOContentTemplate, error) {
+	var rows []models.SEOContentTemplate
+	q := r.db.Where("user_id = ?", userID)
+	if projectID > 0 {
+		q = q.Where("project_id = ?", projectID)
+	}
+	err := q.Order("id DESC").Limit(50).Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) CountSWADocuments(userID uint) (int, error) {
+	var n int64
+	err := r.db.Model(&models.SWADocument{}).Where("user_id = ?", userID).Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) ListSWADocuments(userID, projectID uint) ([]models.SWADocument, error) {
+	var rows []models.SWADocument
+	q := r.db.Where("user_id = ?", userID)
+	if projectID > 0 {
+		q = q.Where("project_id = ?", projectID)
+	}
+	err := q.Order("updated_at DESC").Limit(50).Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) FindSWADocument(id, userID uint) (*models.SWADocument, error) {
+	var row models.SWADocument
+	err := r.db.Where("id = ? AND user_id = ?", id, userID).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveSWADocument(row *models.SWADocument) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) SumSWAWords(userID uint, since *time.Time) (int, error) {
+	var n int64
+	q := r.db.Model(&models.SWAWordUse{}).Where("user_id = ?", userID)
+	if since != nil {
+		q = q.Where("created_at >= ?", *since)
+	}
+	err := q.Select("COALESCE(SUM(words),0)").Scan(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertSWAWordUse(userID uint, words int) error {
+	if words < 1 {
+		words = 1
+	}
+	return r.db.Create(&models.SWAWordUse{UserID: userID, Words: words}).Error
 }

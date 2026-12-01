@@ -28,6 +28,15 @@ type SEOHandler struct {
 	crawlerService services.SEOCrawlerService
 	keywordService services.KeywordService
 	encKey         []byte
+	openai         services.OpenAIService
+}
+
+// SetOpenAI attaches optional Smart Writer completions. NewSEOHandler stays unchanged.
+func (h *SEOHandler) SetOpenAI(svc services.OpenAIService) {
+	if h == nil {
+		return
+	}
+	h.openai = svc
 }
 
 func NewSEOHandler(

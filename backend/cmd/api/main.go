@@ -175,7 +175,7 @@ func main() {
 
 	registerProjectRoutes(api, projectRepo, database, encKey, metricRepo, oauthRepo, seoRepo, dataForSEOService, rapidAPIService, crawlerService, entitlementsSvc)
 	registerDashboardRoutes(api, projectRepo, metricRepo, insightRepo, seoRepo, taskRepo)
-	registerSEORoutes(api, projectRepo, seoRepo, oauthRepo, dataForSEOService, crawlerService, keywordService, encKey)
+	registerSEORoutes(api, projectRepo, seoRepo, oauthRepo, dataForSEOService, crawlerService, keywordService, encKey, openaiService)
 	registerSocialRoutes(api, projectRepo, oauthRepo, metricRepo, rapidAPIService, socialScraperService, metaService, linkedinService, cfg.MetaPageAccessToken, os.Getenv("LINKEDIN_ACCESS_TOKEN"), encKey)
 	registerContentRoutes(api, projectRepo, insightRepo, openaiService, cfg)
 	registerTaskRoutes(api, insightRepo)
@@ -411,8 +411,10 @@ func registerSEORoutes(
 	crawler services.SEOCrawlerService,
 	keywords services.KeywordService,
 	encKey []byte,
+	openai services.OpenAIService,
 ) {
 	h := handlers.NewSEOHandler(projectRepo, seoRepo, oauthRepo, dataForSEOSvc, crawler, keywords, encKey)
+	h.SetOpenAI(openai)
 
 	g.POST("/seo/audit/run", h.AuditRun)
 	g.GET("/seo/audit", h.GetAuditStatus)
@@ -438,6 +440,12 @@ func registerSEORoutes(
 	g.GET("/seo/keyword-magic", h.KeywordMagic)
 	g.GET("/seo/keyword-strategy", h.KeywordStrategy)
 	g.GET("/seo/saved-keywords", h.SavedKeywords)
+	g.GET("/seo/topic-research", h.TopicResearch)
+	g.GET("/seo/content-template", h.ContentTemplate)
+	g.POST("/seo/content-template", h.SaveContentTemplate)
+	g.GET("/seo/seo-writing-assistant", h.SEOWritingAssistant)
+	g.POST("/seo/seo-writing-assistant", h.SaveSWADocument)
+	g.POST("/seo/seo-writing-assistant/ai", h.SWARewrite)
 	g.GET("/seo/ai-visibility", h.AIVisibility)
 	g.GET("/seo/keyword-gap", h.KeywordGap)
 	g.GET("/seo/domain-compare", h.DomainCompare)

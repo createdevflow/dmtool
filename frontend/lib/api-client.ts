@@ -361,6 +361,32 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.get(`/seo/saved-keywords?${params.toString()}`);
   },
+  getTopicResearch: (projectId: number, keyword?: string, opts?: { competitor?: string; refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keyword) params.set("keyword", keyword);
+    if (opts?.competitor) params.set("competitor", opts.competitor);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/topic-research?${params.toString()}`);
+  },
+  getContentTemplate: (projectId: number, keywords?: string, opts?: { device?: string; refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keywords) params.set("keywords", keywords);
+    if (opts?.device) params.set("device", opts.device);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/content-template?${params.toString()}`);
+  },
+  saveContentTemplate: (data: Record<string, unknown>) => apiClient.post("/seo/content-template", data),
+  getSEOWritingAssistant: (projectId: number, opts?: { docId?: number; templateId?: number; keywords?: string }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (opts?.docId) params.set("doc_id", String(opts.docId));
+    if (opts?.templateId) params.set("template_id", String(opts.templateId));
+    if (opts?.keywords) params.set("keywords", opts.keywords);
+    return apiClient.get(`/seo/seo-writing-assistant?${params.toString()}`);
+  },
+  saveSWADocument: (data: Record<string, unknown>) => apiClient.post("/seo/seo-writing-assistant", data),
+  swaRewrite: (data: Record<string, unknown>) => apiClient.post("/seo/seo-writing-assistant/ai", data),
   getAIVisibility: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

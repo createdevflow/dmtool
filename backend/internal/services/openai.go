@@ -16,19 +16,20 @@ import (
 
 // ContentVariant is one generated content option returned to the frontend.
 type ContentVariant struct {
-	ID           int    `json:"id"`
-	Content      string `json:"content"`
-	PlatformFit  int    `json:"platform_fit"`  // 0-10
-	Clarity      int    `json:"clarity"`       // 0-10
-	CTAStrength  int    `json:"cta_strength"`  // 0-10
-	CharCount    int    `json:"char_count"`
-	GeneratedAt  string `json:"generated_at"`
+	ID          int    `json:"id"`
+	Content     string `json:"content"`
+	PlatformFit int    `json:"platform_fit"` // 0-10
+	Clarity     int    `json:"clarity"`      // 0-10
+	CTAStrength int    `json:"cta_strength"` // 0-10
+	CharCount   int    `json:"char_count"`
+	GeneratedAt string `json:"generated_at"`
 }
 
 // OpenAIService handles interactions with OpenAI API for insights and content.
 type OpenAIService interface {
 	GenerateInsights(ctx context.Context, project *models.Project, metrics []models.Metric) ([]models.Insight, error)
 	GenerateContent(ctx context.Context, topic, platform, tone string) ([]ContentVariant, error)
+	RewriteText(ctx context.Context, text, instruction string, maxWords int) (string, error)
 }
 
 type openAIService struct {
@@ -118,12 +119,12 @@ Return between 3-5 insights. Respond ONLY with valid JSON.`
 // GenerateContent produces 3 content variants for the given platform and topic.
 func (s *openAIService) GenerateContent(ctx context.Context, topic, platform, tone string) ([]ContentVariant, error) {
 	platformGuide := map[string]string{
-		"instagram":  "Instagram caption (max 2200 chars). Use emojis, 3-5 relevant hashtags at the end.",
-		"twitter":    "Twitter/X post (max 280 chars). Be punchy and direct. No hashtags unless critical.",
-		"linkedin":   "LinkedIn post (max 3000 chars). Professional tone. Use line breaks. Include a question or CTA.",
-		"blog":       "Blog post title and opening paragraph (max 300 chars title + 500 chars intro).",
-		"email":      "Email subject line (max 60 chars) + preview text (max 100 chars). Focus on open rate.",
-		"facebook":   "Facebook post (max 500 chars). Conversational. Include a question to drive comments.",
+		"instagram": "Instagram caption (max 2200 chars). Use emojis, 3-5 relevant hashtags at the end.",
+		"twitter":   "Twitter/X post (max 280 chars). Be punchy and direct. No hashtags unless critical.",
+		"linkedin":  "LinkedIn post (max 3000 chars). Professional tone. Use line breaks. Include a question or CTA.",
+		"blog":      "Blog post title and opening paragraph (max 300 chars title + 500 chars intro).",
+		"email":     "Email subject line (max 60 chars) + preview text (max 100 chars). Focus on open rate.",
+		"facebook":  "Facebook post (max 500 chars). Conversational. Include a question to drive comments.",
 	}
 
 	guide, ok := platformGuide[strings.ToLower(platform)]
@@ -189,4 +190,34 @@ Respond ONLY with valid JSON.`, platform, platform, tone, guide)
 	}
 
 	return variants, nil
+}
+
+// RewriteText rewrites or answers using the instruction. maxWords caps the reply.
+func (s *openAIService) RewriteText(ctx context.Context, text, instruction string, maxWords int) (string, error) {
+	if s == nil || s.client == nil {
+		return "", fmt.Errorf("openai is not connected")
+	}
+	if maxWords <= 0 {
+		maxWords = 120
+	}
+	system := fmt.Sprintf("You rewrite or answer for an SEO editor. Follow the instruction. Stay under %d words. Return plain text only.", maxWords)
+	user := strings.TrimSpace(instruction)
+	if text != "" {
+		user = user + "\n\nText:\n" + text
+	}
+	resp, err := s.client.CreateChatCompletion(ctx, openai.ChatCompletionRequest{
+		Model: openai.GPT4oMini,
+		Messages: []openai.ChatCompletionMessage{
+			{Role: openai.ChatMessageRoleSystem, Content: system},
+			{Role: openai.ChatMessageRoleUser, Content: user},
+		},
+		MaxTokens: maxWords * 2,
+	})
+	if err != nil {
+		return "", fmt.Errorf("openai request failed: %w", err)
+	}
+	if len(resp.Choices) == 0 {
+		return "", fmt.Errorf("openai returned no text")
+	}
+	return strings.TrimSpace(resp.Choices[0].Message.Content), nil
 }

@@ -14,6 +14,9 @@ const REPORT_TYPES = [
   "Domain Overview",
   "Organic Rankings",
   "Top Pages",
+  "Topic Research",
+  "SEO Content Template",
+  "SEO Writing Assistant",
 ];
 
 export function QueryLogPanel() {

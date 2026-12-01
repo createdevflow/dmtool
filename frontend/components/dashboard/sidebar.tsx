@@ -39,6 +39,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   ListTodo,
+  Lightbulb,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type Mode } from "./dashboard-mode-context";
@@ -141,6 +142,14 @@ export const navGroups: NavGroup[] = [
           { name: "Keyword Magic Tool", href: "/seo/keyword-magic", icon: Wand2 },
           { name: "Keyword Strategy Builder", href: "/seo/keyword-strategy", icon: Blocks },
           { name: "Saved Keywords", href: "/seo/saved-keywords", icon: Bookmark },
+        ],
+      },
+      {
+        title: "Content Ideas",
+        items: [
+          { name: "Topic Research", href: "/seo/topic-research", icon: Lightbulb },
+          { name: "SEO Content Template", href: "/seo/content-template", icon: FileText },
+          { name: "SEO Writing Assistant", href: "/seo/seo-writing-assistant", icon: PenTool },
         ],
       },
       {

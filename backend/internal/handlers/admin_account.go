@@ -102,6 +102,12 @@ SELECT user_id, created_at, query, report_type FROM (
   SELECT user_id, created_at, domain, 'Organic Rankings' FROM organic_rankings_requests
   UNION ALL
   SELECT user_id, created_at, domain, 'Top Pages' FROM top_pages_requests
+  UNION ALL
+  SELECT user_id, created_at, keyword, 'Topic Research' FROM topic_research_requests
+  UNION ALL
+  SELECT user_id, created_at, keywords, 'SEO Content Template' FROM content_template_requests
+  UNION ALL
+  SELECT user_id, created_at, title, 'SEO Writing Assistant' FROM swa_documents
 ) q`
 	where := []string{"1=1"}
 	args := []any{}

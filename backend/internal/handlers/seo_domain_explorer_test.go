@@ -37,6 +37,10 @@ type configuredDFS struct {
 	magicCalls             int
 	topPagesCalls          int
 	serpCalls              int
+	ideasSERP              services.SERPKeywordResult
+	ideasSERPCalls         int
+	rankedList             []services.RankedKeyword
+	rankedCalls            int
 }
 
 func (f *configuredDFS) Configured() bool { return true }
@@ -119,6 +123,23 @@ func (f *configuredDFS) OrganicSERP(_ context.Context, _, _ string, _ int, _ str
 		return []services.SERPKeywordResult{}, nil
 	}
 	return f.serpResults, nil
+}
+func (f *configuredDFS) ContentIdeasSERP(_ context.Context, _ string, _ string, _ int) (services.SERPKeywordResult, error) {
+	f.ideasSERPCalls++
+	if f.err != nil {
+		return services.SERPKeywordResult{}, f.err
+	}
+	return f.ideasSERP, nil
+}
+func (f *configuredDFS) RankedKeywordList(_ context.Context, _ string, _ int) ([]services.RankedKeyword, error) {
+	f.rankedCalls++
+	if f.err != nil {
+		return nil, f.err
+	}
+	if f.rankedList == nil {
+		return []services.RankedKeyword{}, nil
+	}
+	return f.rankedList, nil
 }
 
 func TestDomainExplorerUnconfigured(t *testing.T) {

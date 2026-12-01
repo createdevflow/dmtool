@@ -30,6 +30,7 @@ import {
   ClipboardCheck,
   CreditCard,
   Blocks,
+  Bookmark,
   Shield,
   Bell,
   Home,
@@ -137,6 +138,7 @@ export const navGroups: NavGroup[] = [
           { name: "Keyword Overview", href: "/seo/keyword-overview", icon: Search },
           { name: "Keyword Magic Tool", href: "/seo/keyword-magic", icon: Wand2 },
           { name: "Keyword Strategy Builder", href: "/seo/keyword-strategy", icon: Blocks },
+          { name: "Saved Keywords", href: "/seo/saved-keywords", icon: Bookmark },
         ],
       },
       {

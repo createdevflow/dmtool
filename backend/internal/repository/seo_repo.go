@@ -87,6 +87,16 @@ type SEORepository interface {
 	ListKeywordStrategyLists(userID, projectID uint) ([]models.KeywordStrategyList, error)
 	FindKeywordStrategyList(id, userID uint) (*models.KeywordStrategyList, error)
 	SaveKeywordStrategyList(row *models.KeywordStrategyList) error
+
+	CountSavedKeywordRequests(userID uint, since time.Time) (int, error)
+	InsertSavedKeywordRequest(userID uint, keywords string) error
+	SumSavedKeywordRefreshUnits(userID uint, since time.Time) (int, error)
+	InsertSavedKeywordRefresh(userID uint, units int) error
+	ListSavedKeywordLists(userID, projectID uint) ([]models.SavedKeywordList, error)
+	FindSavedKeywordList(id, userID uint) (*models.SavedKeywordList, error)
+	SaveSavedKeywordList(row *models.SavedKeywordList) error
+	ListSavedKeywordItems(listID, userID uint) ([]models.SavedKeywordItem, error)
+	SaveSavedKeywordItem(row *models.SavedKeywordItem) error
 }
 
 type gormSEORepository struct {
@@ -738,6 +748,79 @@ func (r *gormSEORepository) FindKeywordStrategyList(id, userID uint) (*models.Ke
 }
 
 func (r *gormSEORepository) SaveKeywordStrategyList(row *models.KeywordStrategyList) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) CountSavedKeywordRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.SavedKeywordRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertSavedKeywordRequest(userID uint, keywords string) error {
+	return r.db.Create(&models.SavedKeywordRequest{UserID: userID, Keywords: keywords}).Error
+}
+
+func (r *gormSEORepository) SumSavedKeywordRefreshUnits(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.SavedKeywordRefresh{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Select("COALESCE(SUM(units),0)").
+		Scan(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertSavedKeywordRefresh(userID uint, units int) error {
+	if units < 1 {
+		units = 1
+	}
+	return r.db.Create(&models.SavedKeywordRefresh{UserID: userID, Units: units}).Error
+}
+
+func (r *gormSEORepository) ListSavedKeywordLists(userID, projectID uint) ([]models.SavedKeywordList, error) {
+	var rows []models.SavedKeywordList
+	err := r.db.Where("user_id = ? AND project_id = ?", userID, projectID).
+		Order("id DESC").
+		Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) FindSavedKeywordList(id, userID uint) (*models.SavedKeywordList, error) {
+	var row models.SavedKeywordList
+	err := r.db.Where("id = ? AND user_id = ?", id, userID).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveSavedKeywordList(row *models.SavedKeywordList) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) ListSavedKeywordItems(listID, userID uint) ([]models.SavedKeywordItem, error) {
+	var rows []models.SavedKeywordItem
+	err := r.db.Where("list_id = ? AND user_id = ?", listID, userID).
+		Order("id ASC").
+		Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) SaveSavedKeywordItem(row *models.SavedKeywordItem) error {
 	if row == nil {
 		return nil
 	}

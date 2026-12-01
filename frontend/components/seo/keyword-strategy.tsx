@@ -105,7 +105,7 @@ const FAQS = [
   },
   {
     q: "Is this Saved Keywords?",
-    a: "No. Saved Keywords is a separate Semrush product and stays Not implemented.",
+    a: "No. Saved Keywords is a separate page for lists you paste or import. This page clusters seeds into Topics and pillar pages.",
   },
 ];
 
@@ -583,7 +583,10 @@ export function KeywordStrategyPanel({
             <p className="text-[13px] text-slate-400">Not implemented</p>
           </Box>
           <Box title="Saved Keywords">
-            <p className="text-[13px] text-slate-400">Not implemented</p>
+            <Link href="/seo/saved-keywords" className="text-[13px] font-medium" style={{ color: ORANGE }}>
+              Open Saved Keywords
+            </Link>
+            <p className="text-[11px] text-slate-400 mt-1">Manual lists live on that page.</p>
           </Box>
           <Box title="Domain diversity">
             <p className="text-[13px] text-slate-400">Not implemented</p>

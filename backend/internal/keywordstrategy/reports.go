@@ -295,7 +295,7 @@ func DefaultHonesty(limits Limits) string {
 		"Topics are leftover words after removing the seed; the highest-volume keyword in a group is the pillar candidate. " +
 		"This is not Semrush's top-10 URL-overlap clustering and not a 10,000-keyword index. " +
 		"This list shows up to " + strconv.Itoa(capN) + " Labs rows. " +
-		"Generate content, Share, Saved Keywords, domain diversity, and potential SERP competitors stay Not implemented. " +
+		"Generate content, Share, domain diversity, and potential SERP competitors stay Not implemented. Saved Keywords is a separate page. " +
 		"Empty cells stay —. " + limits.PlanLabel + " plan: " + strconv.Itoa(limits.ActionsPerMonth) +
 		" structuring actions per month."
 }

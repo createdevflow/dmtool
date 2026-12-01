@@ -145,7 +145,7 @@ const FAQS = [
   },
   {
     q: "Is Keyword Magic Tool 2.0 included?",
-    a: "No. Magic 2.0 and Saved Keywords stay Not implemented. Keyword Strategy Builder is a separate page.",
+    a: "No. Magic 2.0 stays Not implemented. Saved Keywords and Keyword Strategy Builder are separate pages.",
   },
 ];
 
@@ -532,7 +532,10 @@ export function KeywordMagicPanel({
             <p className="text-[11px] text-slate-400 mt-1">Needs top-20 URL overlap between the seed and each keyword.</p>
           </Box>
           <Box title="Saved Keywords">
-            <p className="text-[13px] text-slate-400">Not implemented</p>
+            <Link href="/seo/saved-keywords" className="text-[13px] font-medium" style={{ color: ORANGE }}>
+              Open Saved Keywords
+            </Link>
+            <p className="text-[11px] text-slate-400 mt-1">Keep lists on that page. Magic 2.0 stays Not implemented.</p>
           </Box>
           <Box title="Keyword Strategy Builder">
             <Link href="/seo/keyword-strategy" className="text-[13px] font-medium" style={{ color: ORANGE }}>

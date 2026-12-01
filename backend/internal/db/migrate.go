@@ -77,6 +77,10 @@ func RunMigrations(database *gorm.DB) error {
 		&models.KeywordStrategyRequest{},
 		&models.KeywordStrategyRefresh{},
 		&models.KeywordStrategyList{},
+		&models.SavedKeywordRequest{},
+		&models.SavedKeywordRefresh{},
+		&models.SavedKeywordList{},
+		&models.SavedKeywordItem{},
 	}
 
 	migrator := database.Migrator()

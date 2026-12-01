@@ -37,6 +37,7 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/seo/keyword-overview");
     expect(all).toContain("/seo/keyword-magic");
     expect(all).toContain("/seo/keyword-strategy");
+    expect(all).toContain("/seo/saved-keywords");
     expect(all).toContain("/alerts");
     expect(all).not.toContain("/ai/visual");
     expect(all).not.toContain("/social/competitors");
@@ -47,6 +48,7 @@ describe("navGroups honesty", () => {
     expect(all).toContain("Keyword Magic Tool");
     expect(all).not.toContain("Keyword Magic Tool 2.0");
     expect(all).toContain("Keyword Strategy Builder");
+    expect(all).toContain("Saved Keywords");
     expect(all).toContain("Keyword Overview");
     expect(all).toContain("Organic Rankings");
     expect(all).not.toContain("Organic Rankings 2.0");

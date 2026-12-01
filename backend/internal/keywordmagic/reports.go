@@ -391,7 +391,7 @@ func DefaultHonesty(limits Limits) string {
 	return "Estimated from DataForSEO Labs Google United States keyword suggestions and related searches. Not Search Console. " +
 		"This report shows up to " + strconv.Itoa(limits.ResultsPerReport) + " Labs rows (Semrush's index is larger). " +
 		"Groups are leftover words after removing the seed, not Semrush's topic index. " +
-		"PKD, Potential Traffic, Related %, Saved Keywords, Keyword Strategy Builder, and Keyword Magic Tool 2.0 stay Not implemented. " +
+		"PKD, Potential Traffic, Related %, and Keyword Magic Tool 2.0 stay Not implemented. Saved Keywords and Keyword Strategy Builder are separate pages. " +
 		"Empty cells stay —. " + limits.PlanLabel + " plan: " + strconv.Itoa(limits.RequestsPerDay) +
 		" Keyword Magic reports per day."
 }

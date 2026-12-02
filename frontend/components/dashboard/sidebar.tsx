@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Award,
   LayoutDashboard,
   FolderOpen,
   PlusSquare,
@@ -158,6 +159,14 @@ export const navGroups: NavGroup[] = [
           { name: "Backlinks", href: "/seo/backlinks", icon: LinkIcon },
           { name: "Referring Domains", href: "/seo/referring-domains", icon: Globe },
           { name: "Backlink Audit", href: "/seo/backlink-audit", icon: Shield },
+        ],
+      },
+      {
+        title: "Extras",
+        items: [
+          { name: "Sensor", href: "/seo/sensor", icon: Activity },
+          { name: "SEOquake", href: "/seo/seoquake", icon: Search },
+          { name: "Domain Rank", href: "/seo/semrush-rank", icon: Award },
         ],
       },
       {

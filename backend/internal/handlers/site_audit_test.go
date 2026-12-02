@@ -21,6 +21,10 @@ func (stubSiteCrawler) Crawl(string) (*services.AuditResult, error) {
 	return &services.AuditResult{}, nil
 }
 
+func (stubSiteCrawler) InspectOnPage(string) (*services.PageInspectResult, error) {
+	return &services.PageInspectResult{}, nil
+}
+
 func (stubSiteCrawler) CrawlSite(target string, opts services.SiteCrawlOptions) (*services.SiteCrawlResult, error) {
 	now := time.Now().UTC()
 	return &services.SiteCrawlResult{

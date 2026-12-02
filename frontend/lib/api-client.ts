@@ -330,6 +330,25 @@ export const dashboardApi = {
     if (domain) params.set("domain", domain);
     return apiClient.get(`/seo/backlink-audit/disavow.txt?${params.toString()}`, { responseType: "text" });
   },
+  getSensor: (projectId: number) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    return apiClient.get(`/seo/sensor?${params.toString()}`);
+  },
+  getSEOquake: (projectId: number, url?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (url) params.set("url", url);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/seoquake?${params.toString()}`);
+  },
+  getSemrushRank: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean; targets?: string }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.targets) params.set("targets", opts.targets);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/semrush-rank?${params.toString()}`);
+  },
   getDomainExplorer: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

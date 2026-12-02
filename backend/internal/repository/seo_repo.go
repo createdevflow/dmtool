@@ -139,6 +139,14 @@ type SEORepository interface {
 	ListBacklinkAuditItems(userID, projectID uint, domain string) ([]models.BacklinkAuditItem, error)
 	SaveBacklinkAuditItem(row *models.BacklinkAuditItem) error
 	DeleteBacklinkAuditItem(id, userID uint) error
+
+	CountPageInspectRequests(userID uint, since time.Time) (int, error)
+	InsertPageInspectRequest(userID uint, pageURL string) error
+	FindVendorPageInspectSnapshot(pageURL string) (*models.VendorPageInspectSnapshot, error)
+	SaveVendorPageInspectSnapshot(row *models.VendorPageInspectSnapshot) error
+
+	CountDomainRankRequests(userID uint, since time.Time) (int, error)
+	InsertDomainRankRequest(userID uint, domain string) error
 }
 
 type gormSEORepository struct {
@@ -1197,4 +1205,55 @@ func (r *gormSEORepository) SaveBacklinkAuditItem(row *models.BacklinkAuditItem)
 
 func (r *gormSEORepository) DeleteBacklinkAuditItem(id, userID uint) error {
 	return r.db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.BacklinkAuditItem{}).Error
+}
+
+func (r *gormSEORepository) CountPageInspectRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.PageInspectRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertPageInspectRequest(userID uint, pageURL string) error {
+	return r.db.Create(&models.PageInspectRequest{UserID: userID, URL: pageURL}).Error
+}
+
+func (r *gormSEORepository) FindVendorPageInspectSnapshot(pageURL string) (*models.VendorPageInspectSnapshot, error) {
+	var row models.VendorPageInspectSnapshot
+	err := r.db.Where("url = ?", pageURL).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorPageInspectSnapshot(row *models.VendorPageInspectSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorPageInspectSnapshot
+	err := r.db.Where("url = ?", row.URL).First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountDomainRankRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.DomainRankRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertDomainRankRequest(userID uint, domain string) error {
+	return r.db.Create(&models.DomainRankRequest{UserID: userID, Domain: domain}).Error
 }

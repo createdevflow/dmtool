@@ -96,6 +96,9 @@ func RunMigrations(database *gorm.DB) error {
 		&models.VendorBacklinkAnalyticsSnapshot{},
 		&models.BacklinkAuditCampaign{},
 		&models.BacklinkAuditItem{},
+		&models.PageInspectRequest{},
+		&models.VendorPageInspectSnapshot{},
+		&models.DomainRankRequest{},
 	}
 
 	migrator := database.Migrator()

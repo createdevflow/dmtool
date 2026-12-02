@@ -52,6 +52,8 @@ type AuditResult struct {
 type SEOCrawlerService interface {
 	Crawl(targetURL string) (*AuditResult, error)
 	CrawlSite(targetURL string, opts SiteCrawlOptions) (*SiteCrawlResult, error)
+	// InspectOnPage fetches HTML and runs on-page checks without PageSpeed Insights.
+	InspectOnPage(targetURL string) (*PageInspectResult, error)
 }
 
 type seoCrawler struct {

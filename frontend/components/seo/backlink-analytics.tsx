@@ -172,7 +172,7 @@ export function BacklinkAnalyticsPanel({
       return;
     }
     let header = "";
-    let lines: string[] = [];
+    let lines: unknown[][] = [];
     if (tab === "backlinks") {
       header = "url_from,title,url_to,anchor,rank,dofollow,first_seen";
       lines = links.map((r: any) => [r.url_from, r.title, r.url_to, r.anchor, r.rank, r.dofollow, r.first_seen]);
@@ -201,7 +201,7 @@ export function BacklinkAnalyticsPanel({
       toast("Nothing to export yet.");
       return;
     }
-    const body = lines.map((row) => (Array.isArray(row) ? row : [row]).map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","));
+    const body = lines.map((row) => row.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","));
     const blob = new Blob([[header, ...body].join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

@@ -176,7 +176,7 @@ func main() {
 	registerProjectRoutes(api, projectRepo, database, encKey, metricRepo, oauthRepo, seoRepo, dataForSEOService, rapidAPIService, crawlerService, entitlementsSvc)
 	registerDashboardRoutes(api, projectRepo, metricRepo, insightRepo, seoRepo, taskRepo)
 	registerSEORoutes(api, projectRepo, seoRepo, oauthRepo, dataForSEOService, crawlerService, keywordService, encKey, openaiService)
-	registerSocialRoutes(api, projectRepo, oauthRepo, metricRepo, rapidAPIService, socialScraperService, metaService, linkedinService, cfg.MetaPageAccessToken, os.Getenv("LINKEDIN_ACCESS_TOKEN"), encKey)
+	registerSocialRoutes(api, projectRepo, oauthRepo, metricRepo, seoRepo, taskRepo, repository.NewSocialToolkitRepository(database), rapidAPIService, socialScraperService, metaService, linkedinService, cfg.MetaPageAccessToken, os.Getenv("LINKEDIN_ACCESS_TOKEN"), encKey)
 	registerContentRoutes(api, projectRepo, insightRepo, openaiService, cfg)
 	registerTaskRoutes(api, insightRepo)
 	registerSystemRoutes(api, projectRepo, taskRepo, cfg)
@@ -470,6 +470,9 @@ func registerSocialRoutes(
 	projectRepo repository.ProjectRepository,
 	oauthRepo repository.OAuthRepository,
 	metricRepo repository.MetricRepository,
+	seoRepo repository.SEORepository,
+	taskRepo repository.TaskRepository,
+	toolkitRepo repository.SocialToolkitRepository,
 	rapidAPISvc services.RapidAPIService,
 	scraperService services.SocialScraperService,
 	metaService services.MetaService,
@@ -479,6 +482,9 @@ func registerSocialRoutes(
 	encKey []byte,
 ) {
 	h := handlers.NewSocialHandler(projectRepo, metricRepo, oauthRepo, rapidAPISvc, scraperService, metaService, linkedinService, metaPageAccessToken, linkedinAccessToken, encKey)
+	h.SetSEORepo(seoRepo)
+	h.SetTaskRepo(taskRepo)
+	h.SetToolkitRepo(toolkitRepo)
 
 	g.GET("/social/insights", h.SocialInsights)
 	g.GET("/social/ideas", h.SocialIdeas)
@@ -486,6 +492,16 @@ func registerSocialRoutes(
 	g.GET("/social/history", h.SocialHistory)
 	g.GET("/social/profile", h.PublicProfile)
 	g.GET("/social/related", h.RelatedProfiles)
+	g.GET("/social/dashboard", h.SocialDashboard)
+	g.GET("/social/poster", h.SocialPoster)
+	g.POST("/social/poster", h.CreateSocialPoster)
+	g.GET("/social/tracker", h.SocialTracker)
+	g.POST("/social/tracker", h.AddSocialTracker)
+	g.DELETE("/social/tracker/:id", h.DeleteSocialTracker)
+	g.GET("/social/content-insights", h.SocialContentInsights)
+	g.GET("/social/analytics", h.SocialAnalytics)
+	g.GET("/social/influencer", h.SocialInfluencer)
+	g.GET("/social/media-monitoring", h.SocialMediaMonitoring)
 }
 
 func registerContentRoutes(g *gin.RouterGroup, projectRepo repository.ProjectRepository, insightRepo repository.InsightRepository, openai services.OpenAIService, cfg *config.Config) {

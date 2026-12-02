@@ -111,6 +111,10 @@ func Init(databaseURL string, isDev bool) *gorm.DB {
 			&models.PageInspectRequest{},
 			&models.VendorPageInspectSnapshot{},
 			&models.DomainRankRequest{},
+			&models.SocialTrackerRequest{},
+			&models.VendorSocialTrackerSnapshot{},
+			&models.SocialTrackerProfile{},
+
 			&models.Plan{},
 			&models.Subscription{},
 			&models.UserPreference{},

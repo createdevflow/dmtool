@@ -41,6 +41,8 @@ import {
   ChevronsRight,
   ListTodo,
   Lightbulb,
+  Calendar,
+  Radio,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type Mode } from "./dashboard-mode-context";
@@ -184,9 +186,31 @@ export const navGroups: NavGroup[] = [
     icon: Users,
     modes: ALL,
     defaultOpen: true,
-    defaultHref: "/social/profile-analyzer",
+    defaultHref: "/social/dashboard",
     sections: [
       {
+        items: [
+          { name: "Dashboard", href: "/social/dashboard", icon: LayoutDashboard },
+        ],
+      },
+      {
+        title: "Core",
+        items: [
+          { name: "Social Poster", href: "/social/poster", icon: Calendar },
+          { name: "Social Tracker", href: "/social/tracker", icon: GitCompare },
+          { name: "Social Content Insights", href: "/social/content-insights", icon: FileText },
+          { name: "Social Analytics", href: "/social/analytics", icon: BarChart3 },
+        ],
+      },
+      {
+        title: "Advanced",
+        items: [
+          { name: "Influencer Analytics", href: "/social/influencer", icon: Award },
+          { name: "Media Monitoring", href: "/social/media-monitoring", icon: Radio },
+        ],
+      },
+      {
+        title: "Account",
         items: [
           { name: "Profile Analyzer", href: "/social/profile-analyzer", icon: Users },
           { name: "Content Analytics", href: "/social/insights", icon: BarChart3 },

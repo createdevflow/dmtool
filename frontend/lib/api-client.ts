@@ -233,6 +233,30 @@ export const dashboardApi = {
     ),
   getRelatedProfiles: (projectId: number) =>
     apiClient.get(`/social/related?project_id=${projectId}`),
+  getSocialDashboard: (projectId: number) =>
+    apiClient.get(`/social/dashboard?project_id=${projectId}`),
+  getSocialPoster: (projectId: number) =>
+    apiClient.get(`/social/poster?project_id=${projectId}`),
+  createSocialPoster: (data: Record<string, unknown>) =>
+    apiClient.post("/social/poster", data),
+  getSocialTracker: (projectId: number, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/social/tracker?${params.toString()}`);
+  },
+  addSocialTracker: (data: Record<string, unknown>) =>
+    apiClient.post("/social/tracker", data),
+  deleteSocialTracker: (projectId: number, id: number) =>
+    apiClient.delete(`/social/tracker/${id}?project_id=${projectId}`),
+  getSocialContentInsights: (projectId: number) =>
+    apiClient.get(`/social/content-insights?project_id=${projectId}`),
+  getSocialAnalytics: (projectId: number) =>
+    apiClient.get(`/social/analytics?project_id=${projectId}`),
+  getSocialInfluencer: (projectId: number) =>
+    apiClient.get(`/social/influencer?project_id=${projectId}`),
+  getSocialMediaMonitoring: (projectId: number) =>
+    apiClient.get(`/social/media-monitoring?project_id=${projectId}`),
 
   generateContent: (data: {
     project_id: number;

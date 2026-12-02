@@ -47,6 +47,13 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/alerts");
     expect(all).not.toContain("/ai/visual");
     expect(all).not.toContain("/social/competitors");
+    expect(all).toContain("/social/dashboard");
+    expect(all).toContain("/social/poster");
+    expect(all).toContain("/social/tracker");
+    expect(all).toContain("/social/content-insights");
+    expect(all).toContain("/social/analytics");
+    expect(all).toContain("/social/influencer");
+    expect(all).toContain("/social/media-monitoring");
   });
 
   it("does not list Semrush-only tools we do not ship", () => {
@@ -65,6 +72,9 @@ describe("navGroups honesty", () => {
     expect(all).toContain("Backlink Audit");
     expect(all).not.toContain("Link Building Tool");
     expect(all).not.toContain("Brand Mentions");
+    expect(all).toContain("Social Poster");
+    expect(all).toContain("Social Tracker");
+    expect(all).toContain("Media Monitoring");
     expect(all).not.toContain("Organic Rankings 2.0");
     expect(all).not.toContain("Local");
     expect(all).not.toContain("AI PR");

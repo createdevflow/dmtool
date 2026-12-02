@@ -45,6 +45,9 @@ type SocialHandler struct {
 	metaPageAccessToken string
 	linkedinAccessToken string
 	encKey              []byte
+	seoRepo             repository.SEORepository
+	taskRepo            repository.TaskRepository
+	toolkitRepo         repository.SocialToolkitRepository
 }
 
 func NewSocialHandler(
@@ -71,6 +74,12 @@ func NewSocialHandler(
 		linkedinAccessToken: linkedinAccessToken,
 		encKey:              encKey,
 	}
+}
+
+func (h *SocialHandler) SetSEORepo(r repository.SEORepository)   { h.seoRepo = r }
+func (h *SocialHandler) SetTaskRepo(r repository.TaskRepository) { h.taskRepo = r }
+func (h *SocialHandler) SetToolkitRepo(r repository.SocialToolkitRepository) {
+	h.toolkitRepo = r
 }
 
 func (h *SocialHandler) resolveMetaAccessToken(userID uint) string {

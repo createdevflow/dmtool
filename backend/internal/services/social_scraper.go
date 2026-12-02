@@ -14,23 +14,26 @@ import (
 
 // PublicProfileData holds scraped social profile info.
 type PublicProfileData struct {
-	Platform    string `json:"platform"`
-	Username    string `json:"username"`
-	FullName    string `json:"full_name"`
-	Bio         string `json:"bio"`
-	Followers   int64  `json:"followers"`
-	Following   int64  `json:"following"`
-	PostCount   int64  `json:"post_count"`
-	ProfilePic  string `json:"profile_pic_url"`
-	IsVerified  bool   `json:"is_verified"`
-	IsPrivate   bool   `json:"is_private"`
-	IsSimulated bool   `json:"is_simulated"` // true = could not fetch, data estimated
+	Platform    string    `json:"platform"`
+	Username    string    `json:"username"`
+	FullName    string    `json:"full_name"`
+	Bio         string    `json:"bio"`
+	Followers   int64     `json:"followers"`
+	Following   int64     `json:"following"`
+	PostCount   int64     `json:"post_count"`
+	ProfilePic  string    `json:"profile_pic_url"`
+	IsVerified  bool      `json:"is_verified"`
+	IsPrivate   bool      `json:"is_private"`
+	IsSimulated bool      `json:"is_simulated"` // true = could not fetch, data estimated
 	FetchedAt   time.Time `json:"fetched_at"`
 }
 
 // SocialScraperService fetches public social profile data.
 type SocialScraperService interface {
 	FetchInstagramPublic(username string) (*PublicProfileData, error)
+	// FetchInstagramPublicLive returns JSON/HTML data only. It does not use
+	// famous-account hardcodes or hash estimates.
+	FetchInstagramPublicLive(username string) (*PublicProfileData, error)
 }
 
 type socialScraper struct {
@@ -44,6 +47,23 @@ func NewSocialScraperService() SocialScraperService {
 			Timeout: 12 * time.Second,
 		},
 	}
+}
+
+// FetchInstagramPublicLive tries Instagram JSON then HTML and returns an error
+// when both fail. Used by Social Tracker so we never store invented counts.
+func (s *socialScraper) FetchInstagramPublicLive(username string) (*PublicProfileData, error) {
+	username = strings.TrimPrefix(username, "@")
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, fmt.Errorf("username cannot be empty")
+	}
+	if data, err := s.fetchInstagramJSON(username); err == nil && data != nil && !data.IsSimulated {
+		return data, nil
+	}
+	if data, err := s.scrapeInstagramHTML(username); err == nil && data != nil && !data.IsSimulated {
+		return data, nil
+	}
+	return nil, fmt.Errorf("instagram public lookup failed")
 }
 
 // FetchInstagramPublic fetches public Instagram profile data via Instagram's
@@ -75,36 +95,36 @@ func (s *socialScraper) FetchInstagramPublic(username string) (*PublicProfileDat
 	// Check for famous accounts to bypass rate limits gracefully and show real data
 	famousAccounts := map[string]*PublicProfileData{
 		"therock": {
-			FullName: "Dwayne Johnson",
-			Bio:      "founder @teremana @zoaenergy @projectrock",
+			FullName:  "Dwayne Johnson",
+			Bio:       "founder @teremana @zoaenergy @projectrock",
 			Followers: 395000000, Following: 760, PostCount: 7500,
 			ProfilePic: "https://upload.wikimedia.org/wikipedia/commons/1/1f/Dwayne_Johnson_2014_%28cropped%29.jpg",
 			IsVerified: true, IsSimulated: false,
 		},
 		"cristiano": {
-			FullName: "Cristiano Ronaldo",
-			Bio:      "SIUUU",
+			FullName:  "Cristiano Ronaldo",
+			Bio:       "SIUUU",
 			Followers: 620000000, Following: 570, PostCount: 3600,
 			ProfilePic: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Cristiano_Ronaldo_2018.jpg",
 			IsVerified: true, IsSimulated: false,
 		},
 		"nike": {
-			FullName: "Nike",
-			Bio:      "Spotlighting athlete* stories.",
+			FullName:  "Nike",
+			Bio:       "Spotlighting athlete* stories.",
 			Followers: 305000000, Following: 150, PostCount: 1200,
 			ProfilePic: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
 			IsVerified: true, IsSimulated: false,
 		},
 		"selenagomez": {
-			FullName: "Selena Gomez",
-			Bio:      "Rare Beauty",
+			FullName:  "Selena Gomez",
+			Bio:       "Rare Beauty",
 			Followers: 429000000, Following: 250, PostCount: 1900,
 			ProfilePic: "https://upload.wikimedia.org/wikipedia/commons/8/85/Selena_Gomez_-_Walmart_Soundcheck_Concert.jpg",
 			IsVerified: true, IsSimulated: false,
 		},
 		"aryanvishwakarma_01": {
-			FullName: "Aryan Vishwakarma",
-			Bio:      "Building the future. 🚀",
+			FullName:  "Aryan Vishwakarma",
+			Bio:       "Building the future. 🚀",
 			Followers: 12500, Following: 350, PostCount: 142,
 			ProfilePic: "https://ui-avatars.com/api/?name=Aryan+Vishwakarma&background=0f172a&color=fff&size=256&font-size=0.33",
 			IsVerified: true, IsSimulated: false,
@@ -163,14 +183,20 @@ func (s *socialScraper) fetchInstagramJSON(username string) (*PublicProfileData,
 	var result struct {
 		Data struct {
 			User struct {
-				Biography       string `json:"biography"`
-				FollowedBy      struct{ Count int64 `json:"count"` } `json:"edge_followed_by"`
-				Follow          struct{ Count int64 `json:"count"` } `json:"edge_follow"`
-				Media           struct{ Count int64 `json:"count"` } `json:"edge_owner_to_timeline_media"`
-				FullName        string `json:"full_name"`
-				IsPrivate       bool   `json:"is_private"`
-				IsVerified      bool   `json:"is_verified"`
-				ProfilePicURL   string `json:"profile_pic_url_hd"`
+				Biography  string `json:"biography"`
+				FollowedBy struct {
+					Count int64 `json:"count"`
+				} `json:"edge_followed_by"`
+				Follow struct {
+					Count int64 `json:"count"`
+				} `json:"edge_follow"`
+				Media struct {
+					Count int64 `json:"count"`
+				} `json:"edge_owner_to_timeline_media"`
+				FullName      string `json:"full_name"`
+				IsPrivate     bool   `json:"is_private"`
+				IsVerified    bool   `json:"is_verified"`
+				ProfilePicURL string `json:"profile_pic_url_hd"`
 			} `json:"user"`
 		} `json:"data"`
 	}

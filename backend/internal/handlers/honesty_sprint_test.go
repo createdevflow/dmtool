@@ -102,13 +102,33 @@ func TestHonesty_BacklinksUnavailableZeros(t *testing.T) {
 	}
 
 	var data struct {
-		Available        bool `json:"available"`
-		TotalBacklinks   int  `json:"total_backlinks"`
-		ReferringDomains int  `json:"referring_domains"`
-		DoFollow         int  `json:"do_follow"`
-		NoFollow         int  `json:"no_follow"`
-		DomainAuthority  int  `json:"domain_authority"`
-		IsEstimated      bool `json:"is_estimated"`
+		Available bool `json:"available"`
+		Reports   struct {
+			Overview struct {
+				Backlinks struct {
+					Status string `json:"status"`
+				} `json:"backlinks"`
+				ReferringDomains struct {
+					Status string `json:"status"`
+				} `json:"referring_domains"`
+			} `json:"overview"`
+			Authority struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"authority_score"`
+			Toxicity struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"toxicity_score"`
+			MozDA struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"moz_da"`
+			Visits struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"monthly_visits"`
+		} `json:"reports"`
 	}
 	if err := json.Unmarshal(decodeData(t, w.Body.Bytes()), &data); err != nil {
 		t.Fatalf("unmarshal data: %v", err)
@@ -116,11 +136,17 @@ func TestHonesty_BacklinksUnavailableZeros(t *testing.T) {
 	if data.Available {
 		t.Error("available want false")
 	}
-	if data.IsEstimated {
-		t.Error("is_estimated want false")
+	if data.Reports.Overview.Backlinks.Status != "empty" || data.Reports.Overview.ReferringDomains.Status != "empty" {
+		t.Errorf("empty cells want status empty, got %+v", data.Reports.Overview)
 	}
-	if data.TotalBacklinks != 0 || data.ReferringDomains != 0 || data.DoFollow != 0 || data.NoFollow != 0 || data.DomainAuthority != 0 {
-		t.Errorf("expected all zeros, got %+v", data)
+	if data.Reports.Authority.Status != "not_implemented" || data.Reports.Authority.Value != nil {
+		t.Errorf("must not invent Authority Score %+v", data.Reports.Authority)
+	}
+	if data.Reports.Toxicity.Status != "not_implemented" || data.Reports.Toxicity.Value != nil {
+		t.Errorf("must not invent Toxicity Score %+v", data.Reports.Toxicity)
+	}
+	if data.Reports.MozDA.Status != "not_implemented" || data.Reports.Visits.Status != "not_implemented" {
+		t.Errorf("moz/visits invented %+v %+v", data.Reports.MozDA, data.Reports.Visits)
 	}
 }
 

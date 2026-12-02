@@ -153,9 +153,16 @@ export const navGroups: NavGroup[] = [
         ],
       },
       {
-        title: "Links & AI",
+        title: "Link Building",
         items: [
           { name: "Backlinks", href: "/seo/backlinks", icon: LinkIcon },
+          { name: "Referring Domains", href: "/seo/referring-domains", icon: Globe },
+          { name: "Backlink Audit", href: "/seo/backlink-audit", icon: Shield },
+        ],
+      },
+      {
+        title: "AI Visibility",
+        items: [
           { name: "AI Visibility", href: "/seo/ai-visibility", icon: Sparkles },
           { name: "AI Visibility Gap", href: "/seo/ai-visibility-gap", icon: Eye },
         ],

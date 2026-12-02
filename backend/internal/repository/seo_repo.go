@@ -123,6 +123,22 @@ type SEORepository interface {
 	SaveSWADocument(row *models.SWADocument) error
 	SumSWAWords(userID uint, since *time.Time) (int, error)
 	InsertSWAWordUse(userID uint, words int) error
+
+	CountBacklinkAnalyticsRequests(userID uint, since time.Time) (int, error)
+	InsertBacklinkAnalyticsRequest(userID uint, domain string) error
+	FindVendorBacklinkAnalyticsSnapshot(domain string, locationCode int, languageCode string) (*models.VendorBacklinkAnalyticsSnapshot, error)
+	SaveVendorBacklinkAnalyticsSnapshot(row *models.VendorBacklinkAnalyticsSnapshot) error
+
+	CountReferringDomainsRequests(userID uint, since time.Time) (int, error)
+	InsertReferringDomainsRequest(userID uint, domain string) error
+
+	CountBacklinkAuditRequests(userID uint, since time.Time) (int, error)
+	InsertBacklinkAuditRequest(userID, projectID uint, domain string) error
+	FindBacklinkAuditCampaign(projectID uint, domain string) (*models.BacklinkAuditCampaign, error)
+	SaveBacklinkAuditCampaign(row *models.BacklinkAuditCampaign) error
+	ListBacklinkAuditItems(userID, projectID uint, domain string) ([]models.BacklinkAuditItem, error)
+	SaveBacklinkAuditItem(row *models.BacklinkAuditItem) error
+	DeleteBacklinkAuditItem(id, userID uint) error
 }
 
 type gormSEORepository struct {
@@ -1066,4 +1082,119 @@ func (r *gormSEORepository) InsertSWAWordUse(userID uint, words int) error {
 		words = 1
 	}
 	return r.db.Create(&models.SWAWordUse{UserID: userID, Words: words}).Error
+}
+
+func (r *gormSEORepository) CountBacklinkAnalyticsRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.BacklinkAnalyticsRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertBacklinkAnalyticsRequest(userID uint, domain string) error {
+	return r.db.Create(&models.BacklinkAnalyticsRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) FindVendorBacklinkAnalyticsSnapshot(domain string, locationCode int, languageCode string) (*models.VendorBacklinkAnalyticsSnapshot, error) {
+	var row models.VendorBacklinkAnalyticsSnapshot
+	err := r.db.Where("domain = ? AND location_code = ? AND language_code = ?", domain, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorBacklinkAnalyticsSnapshot(row *models.VendorBacklinkAnalyticsSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorBacklinkAnalyticsSnapshot
+	err := r.db.Where("domain = ? AND location_code = ? AND language_code = ?", row.Domain, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountReferringDomainsRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.ReferringDomainsRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertReferringDomainsRequest(userID uint, domain string) error {
+	return r.db.Create(&models.ReferringDomainsRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountBacklinkAuditRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.BacklinkAuditRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertBacklinkAuditRequest(userID, projectID uint, domain string) error {
+	return r.db.Create(&models.BacklinkAuditRequest{UserID: userID, ProjectID: projectID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) FindBacklinkAuditCampaign(projectID uint, domain string) (*models.BacklinkAuditCampaign, error) {
+	var row models.BacklinkAuditCampaign
+	err := r.db.Where("project_id = ? AND domain = ?", projectID, domain).First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveBacklinkAuditCampaign(row *models.BacklinkAuditCampaign) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.BacklinkAuditCampaign
+	err := r.db.Where("project_id = ? AND domain = ?", row.ProjectID, row.Domain).First(&existing).Error
+	if err == nil {
+		existing.Scope = row.Scope
+		existing.BrandName = row.BrandName
+		existing.Categories = row.Categories
+		existing.Countries = row.Countries
+		existing.UserID = row.UserID
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) ListBacklinkAuditItems(userID, projectID uint, domain string) ([]models.BacklinkAuditItem, error) {
+	var rows []models.BacklinkAuditItem
+	err := r.db.Where("user_id = ? AND project_id = ? AND domain = ?", userID, projectID, domain).
+		Order("updated_at DESC").Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) SaveBacklinkAuditItem(row *models.BacklinkAuditItem) error {
+	if row == nil {
+		return nil
+	}
+	if row.ID == 0 {
+		return r.db.Create(row).Error
+	}
+	return r.db.Save(row).Error
+}
+
+func (r *gormSEORepository) DeleteBacklinkAuditItem(id, userID uint) error {
+	return r.db.Where("id = ? AND user_id = ?", id, userID).Delete(&models.BacklinkAuditItem{}).Error
 }

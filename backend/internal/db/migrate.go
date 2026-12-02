@@ -90,6 +90,12 @@ func RunMigrations(database *gorm.DB) error {
 		&models.SEOContentTemplate{},
 		&models.SWADocument{},
 		&models.SWAWordUse{},
+		&models.BacklinkAnalyticsRequest{},
+		&models.ReferringDomainsRequest{},
+		&models.BacklinkAuditRequest{},
+		&models.VendorBacklinkAnalyticsSnapshot{},
+		&models.BacklinkAuditCampaign{},
+		&models.BacklinkAuditItem{},
 	}
 
 	migrator := database.Migrator()

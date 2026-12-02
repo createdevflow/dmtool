@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { dashboardApi } from "@/lib/api-client";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { BacklinkExplorerPanel } from "@/components/seo/backlink-explorer";
+import { BacklinkAnalyticsPanel } from "@/components/seo/backlink-analytics";
 
 export default function BacklinksPage() {
   const [projects, setProjects] = useState<any[]>([]);
@@ -38,30 +37,21 @@ export default function BacklinksPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
+      <div className="-mx-6 -mt-6 lg:-mx-8 lg:-mt-8 min-h-[calc(100vh-4rem)] bg-[#f4f5f7] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-slate-300" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-10 max-w-7xl mx-auto pb-32 pt-4">
-      <DashboardHeader
-        project={project}
+    <div className="-mx-6 -mt-6 lg:-mx-8 lg:-mt-8">
+      <BacklinkAnalyticsPanel
+        projectId={project?.id}
+        defaultDomain={project?.url || ""}
         projects={projects}
-        onProjectChange={(p: any) => fetchData(p.id)}
-        onAddSource={() => {}}
+        project={project}
+        onProjectChange={(p) => fetchData(p.id)}
       />
-
-      <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-widest">SEO Intelligence</h2>
-        <p className="text-3xl font-semibold text-slate-900 tracking-tight">Backlinks</p>
-        <p className="text-sm text-slate-500">
-          Referring domains and a backlink audit via DataForSEO. Rank is DataForSEO Rank, not Moz DA. This is not an outreach list.
-        </p>
-      </div>
-
-      <BacklinkExplorerPanel projectId={project?.id} defaultDomain={project?.url} />
     </div>
   );
 }

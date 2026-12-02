@@ -47,6 +47,7 @@ type DataForSEOService interface {
 	CitationGap(ctx context.Context, target, competitor string) (CitationGapResult, error)
 	BacklinkGap(ctx context.Context, target, competitor string) (BacklinkGapResult, error)
 	BacklinkExplorer(ctx context.Context, domain string) (BacklinkExplorerResult, error)
+	BacklinkAnalytics(ctx context.Context, domain string, limit int, compare, bulk []string) (BacklinkAnalyticsResult, error)
 	AIVisibilityGap(ctx context.Context, target, competitor string) (AIVisibilityGapResult, error)
 	OrganicSERP(ctx context.Context, engine, device string, locationCode int, languageCode string, keywords, domains []string) ([]SERPKeywordResult, error)
 	ContentIdeasSERP(ctx context.Context, keyword, device string, depth int) (SERPKeywordResult, error)
@@ -1091,8 +1092,12 @@ func (s *dataForSEO) fillReferringDomains(ctx context.Context, host string, out 
 			ReferringPages         int    `json:"referring_pages"`
 			BacklinksSpamScore     int    `json:"backlinks_spam_score"`
 			FirstSeen              string `json:"first_seen"`
+			LostDate               string `json:"lost_date"`
 			BrokenBacklinks        int    `json:"broken_backlinks"`
 			ReferringPagesNofollow int    `json:"referring_pages_nofollow"`
+			Country                string `json:"country"`
+			IPAddress              string `json:"ip_address"`
+			IsLost                 bool   `json:"is_lost"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &wrap); err != nil {
@@ -1119,8 +1124,12 @@ func (s *dataForSEO) fillReferringDomains(ctx context.Context, host string, out 
 			ReferringPages:  item.ReferringPages,
 			SpamScore:       item.BacklinksSpamScore,
 			FirstSeen:       strings.TrimSpace(item.FirstSeen),
+			LastSeen:        strings.TrimSpace(item.LostDate),
 			BrokenBacklinks: item.BrokenBacklinks,
 			NofollowPages:   item.ReferringPagesNofollow,
+			Country:         strings.TrimSpace(item.Country),
+			IPAddress:       strings.TrimSpace(item.IPAddress),
+			IsLost:          item.IsLost,
 		})
 	}
 	return nil
@@ -2002,8 +2011,12 @@ type ReferringDomain struct {
 	ReferringPages  int    `json:"referring_pages"`
 	SpamScore       int    `json:"spam_score"`
 	FirstSeen       string `json:"first_seen"`
+	LastSeen        string `json:"last_seen,omitempty"`
 	BrokenBacklinks int    `json:"broken_backlinks,omitempty"`
 	NofollowPages   int    `json:"referring_pages_nofollow,omitempty"`
+	Country         string `json:"country,omitempty"`
+	IPAddress       string `json:"ip_address,omitempty"`
+	IsLost          bool   `json:"is_lost,omitempty"`
 }
 
 type backlinkIntersectionHit struct {

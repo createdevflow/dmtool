@@ -16,31 +16,33 @@ import (
 )
 
 type configuredDFS struct {
-	result                 services.DomainExplorerResult
-	aiResult               services.AIVisibilityResult
-	gapResult              services.KeywordGapResult
-	compareResult          services.DomainCompareResult
-	contentResult          services.ContentGapResult
-	citationResult         services.CitationGapResult
-	backlinkResult         services.BacklinkGapResult
-	backlinkExplorerResult services.BacklinkExplorerResult
-	visGapResult           services.AIVisibilityGapResult
-	serpResults            []services.SERPKeywordResult
-	labs                   map[string]services.KeywordLabsMetrics
-	relatedResult          services.RelatedKeywordsResult
-	magicResult            services.KeywordMagicResult
-	topPagesResult         services.TopPagesResult
-	err                    error
-	calls                  int
-	overviewCalls          int
-	relatedCalls           int
-	magicCalls             int
-	topPagesCalls          int
-	serpCalls              int
-	ideasSERP              services.SERPKeywordResult
-	ideasSERPCalls         int
-	rankedList             []services.RankedKeyword
-	rankedCalls            int
+	result                  services.DomainExplorerResult
+	aiResult                services.AIVisibilityResult
+	gapResult               services.KeywordGapResult
+	compareResult           services.DomainCompareResult
+	contentResult           services.ContentGapResult
+	citationResult          services.CitationGapResult
+	backlinkResult          services.BacklinkGapResult
+	backlinkExplorerResult  services.BacklinkExplorerResult
+	backlinkAnalyticsResult services.BacklinkAnalyticsResult
+	backlinkAnalyticsCalls  int
+	visGapResult            services.AIVisibilityGapResult
+	serpResults             []services.SERPKeywordResult
+	labs                    map[string]services.KeywordLabsMetrics
+	relatedResult           services.RelatedKeywordsResult
+	magicResult             services.KeywordMagicResult
+	topPagesResult          services.TopPagesResult
+	err                     error
+	calls                   int
+	overviewCalls           int
+	relatedCalls            int
+	magicCalls              int
+	topPagesCalls           int
+	serpCalls               int
+	ideasSERP               services.SERPKeywordResult
+	ideasSERPCalls          int
+	rankedList              []services.RankedKeyword
+	rankedCalls             int
 }
 
 func (f *configuredDFS) Configured() bool { return true }
@@ -109,6 +111,14 @@ func (f *configuredDFS) BacklinkGap(_ context.Context, _, _ string) (services.Ba
 func (f *configuredDFS) BacklinkExplorer(_ context.Context, _ string) (services.BacklinkExplorerResult, error) {
 	f.calls++
 	return f.backlinkExplorerResult, f.err
+}
+func (f *configuredDFS) BacklinkAnalytics(_ context.Context, _ string, _ int, _, _ []string) (services.BacklinkAnalyticsResult, error) {
+	f.calls++
+	f.backlinkAnalyticsCalls++
+	if f.err != nil {
+		return services.BacklinkAnalyticsResult{}, f.err
+	}
+	return f.backlinkAnalyticsResult, nil
 }
 func (f *configuredDFS) AIVisibilityGap(_ context.Context, _, _ string) (services.AIVisibilityGapResult, error) {
 	f.calls++
@@ -265,14 +275,14 @@ func TestBacklinksUsesCachedVendorSnapshot(t *testing.T) {
 	database := honestyDB(t)
 	u, p := honestyUserProject(t, database)
 	seoRepo := repository.NewSEORepository(database)
-	payload, _ := json.Marshal(services.DomainExplorerResult{
-		Domain:      "example.com",
-		Source:      "dataforseo",
-		BacklinksOK: true,
-		Backlinks:   services.BacklinkOverview{Backlinks: 7, ReferringDomains: 2, Rank: 10},
-		FetchedAt:   time.Now().UTC(),
+	payload, _ := json.Marshal(services.BacklinkAnalyticsResult{
+		Domain:    "example.com",
+		Source:    "dataforseo",
+		SummaryOK: true,
+		Audit:     services.BacklinkAudit{Backlinks: 7, ReferringDomains: 2, Rank: 10},
+		FetchedAt: time.Now().UTC(),
 	})
-	if err := seoRepo.SaveVendorDomainSnapshot(&models.VendorDomainSnapshot{
+	if err := seoRepo.SaveVendorBacklinkAnalyticsSnapshot(&models.VendorBacklinkAnalyticsSnapshot{
 		Domain:       "example.com",
 		LocationCode: services.DataForSEOLocation,
 		LanguageCode: services.DataForSEOLanguage,
@@ -295,18 +305,39 @@ func TestBacklinksUsesCachedVendorSnapshot(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 	var data struct {
-		Available        bool `json:"available"`
-		TotalBacklinks   int  `json:"total_backlinks"`
-		ReferringDomains int  `json:"referring_domains"`
-		DomainAuthority  int  `json:"domain_authority"`
+		Available bool `json:"available"`
+		Reports   struct {
+			Overview struct {
+				Backlinks struct {
+					Value *float64 `json:"value"`
+				} `json:"backlinks"`
+				ReferringDomains struct {
+					Value *float64 `json:"value"`
+				} `json:"referring_domains"`
+			} `json:"overview"`
+			Authority struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"authority_score"`
+			MozDA struct {
+				Status string   `json:"status"`
+				Value  *float64 `json:"value"`
+			} `json:"moz_da"`
+		} `json:"reports"`
 	}
 	if err := json.Unmarshal(decodeData(t, w.Body.Bytes()), &data); err != nil {
 		t.Fatal(err)
 	}
-	if !data.Available || data.TotalBacklinks != 7 || data.ReferringDomains != 2 {
+	if !data.Available || data.Reports.Overview.Backlinks.Value == nil || *data.Reports.Overview.Backlinks.Value != 7 {
 		t.Fatalf("got %+v", data)
 	}
-	if data.DomainAuthority != 0 {
+	if data.Reports.Overview.ReferringDomains.Value == nil || *data.Reports.Overview.ReferringDomains.Value != 2 {
+		t.Fatalf("referring %+v", data.Reports.Overview.ReferringDomains)
+	}
+	if data.Reports.Authority.Status != "not_implemented" || data.Reports.Authority.Value != nil {
+		t.Fatal("must not invent Authority Score")
+	}
+	if data.Reports.MozDA.Status != "not_implemented" || data.Reports.MozDA.Value != nil {
 		t.Fatal("must not map DataForSEO rank to Moz DA")
 	}
 	if fake.calls != 0 {

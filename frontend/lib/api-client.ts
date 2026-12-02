@@ -299,7 +299,37 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.post(`/seo/site-audit/run?${params.toString()}`);
   },
-  getBacklinks: (projectId: number) => apiClient.get(`/seo/backlinks?project_id=${projectId}`),
+  getBacklinks: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean; compare?: string; targets?: string }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.compare) params.set("compare", opts.compare);
+    if (opts?.targets) params.set("targets", opts.targets);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/backlinks?${params.toString()}`);
+  },
+  getReferringDomains: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/referring-domains?${params.toString()}`);
+  },
+  getBacklinkAudit: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/backlink-audit?${params.toString()}`);
+  },
+  saveBacklinkAuditCampaign: (data: Record<string, unknown>) => apiClient.post("/seo/backlink-audit", data),
+  saveBacklinkAuditItem: (data: Record<string, unknown>) => apiClient.post("/seo/backlink-audit/items", data),
+  deleteBacklinkAuditItem: (id: number) => apiClient.delete(`/seo/backlink-audit/items/${id}`),
+  getBacklinkAuditDisavow: (projectId: number, domain?: string) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    return apiClient.get(`/seo/backlink-audit/disavow.txt?${params.toString()}`, { responseType: "text" });
+  },
   getDomainExplorer: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

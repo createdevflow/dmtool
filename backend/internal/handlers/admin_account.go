@@ -10,6 +10,7 @@ import (
 	"backend/internal/keywordmagic"
 	"backend/internal/keywordoverview"
 	"backend/internal/keywordstrategy"
+	"backend/internal/linkbuilding"
 	"backend/internal/models"
 	"backend/internal/organicrankings"
 	"backend/internal/savedkeywords"
@@ -62,6 +63,9 @@ func (h *AdminHandler) SubscriptionInfo(c *gin.Context) {
 			h.platformUnit("Domain Overview", "domain_overview_requests", day, false),
 			h.platformUnit("Organic Rankings", "organic_rankings_requests", day, false),
 			h.platformUnit("Top Pages", "top_pages_requests", day, false),
+			h.platformUnit("Backlink Analytics", "backlink_analytics_requests", day, false),
+			h.platformUnit("Referring Domains", "referring_domains_requests", day, false),
+			h.platformUnit("Backlink Audit", "backlink_audit_requests", day, false),
 		},
 		"plan_catalog": []gin.H{
 			{"plan_code": models.PlanCodeFree, "plan_label": "Free", "reports_per_day": 10},
@@ -108,6 +112,12 @@ SELECT user_id, created_at, query, report_type FROM (
   SELECT user_id, created_at, keywords, 'SEO Content Template' FROM content_template_requests
   UNION ALL
   SELECT user_id, created_at, title, 'SEO Writing Assistant' FROM swa_documents
+  UNION ALL
+  SELECT user_id, created_at, domain, 'Backlink Analytics' FROM backlink_analytics_requests
+  UNION ALL
+  SELECT user_id, created_at, domain, 'Referring Domains' FROM referring_domains_requests
+  UNION ALL
+  SELECT user_id, created_at, domain, 'Backlink Audit' FROM backlink_audit_requests
 ) q`
 	where := []string{"1=1"}
 	args := []any{}
@@ -284,8 +294,14 @@ func (h *AdminHandler) userUnitsPayload(u *models.User, sub *models.Subscription
 	do := domainoverview.ForPlan(planCode, isStaff)
 	or := organicrankings.ForPlan(planCode, isStaff)
 	tp := toppages.ForPlan(planCode, isStaff)
+	ba, rd, au := linkbuilding.ForPlan(planCode, isStaff)
 	day := startOfUTCDay()
 	month := startOfUTCMonth()
+	week := time.Now().UTC().AddDate(0, 0, -7)
+	auditLimit := 1
+	if au.UnlimitedRun {
+		auditLimit = 100000
+	}
 	uid := uint(0)
 	if u != nil {
 		uid = u.ID
@@ -308,6 +324,9 @@ func (h *AdminHandler) userUnitsPayload(u *models.User, sub *models.Subscription
 			h.userTool("Domain Overview", "domain_overview_requests", uid, day, do.RequestsPerDay, false),
 			h.userTool("Organic Rankings", "organic_rankings_requests", uid, day, or.RequestsPerDay, false),
 			h.userTool("Top Pages", "top_pages_requests", uid, day, tp.RequestsPerDay, false),
+			h.userTool("Backlink Analytics", "backlink_analytics_requests", uid, day, ba.RequestsPerDay, false),
+			h.userTool("Referring Domains", "referring_domains_requests", uid, day, rd.RequestsPerDay, false),
+			h.userTool("Backlink Audit", "backlink_audit_requests", uid, week, auditLimit, false),
 		},
 		"locked": []gin.H{
 			{"key": "individual_allocation", "status": "not_implemented", "label": "Not implemented", "hint": "Per-user unit split needs team seats."},

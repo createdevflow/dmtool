@@ -69,8 +69,8 @@ func TestSiteAuditListEmptyDoesNotInventScores(t *testing.T) {
 	if limits["plan_label"] != "Free" || limits["pages_per_audit"].(float64) != 100 {
 		t.Fatalf("limits %+v", limits)
 	}
-	if limits["ai_search_health"] != false {
-		t.Fatalf("AI Search Health must be off %+v", limits)
+	if limits["ai_search_health"] != true {
+		t.Fatalf("AI Search Health must be on %+v", limits)
 	}
 }
 
@@ -114,8 +114,8 @@ func TestSiteAuditSaveAndEmptyGet(t *testing.T) {
 	}
 	th, _ := ov["thematic"].(map[string]any)
 	ai, _ := th["ai_search_health"].(map[string]any)
-	if ai["status"] != "not_implemented" {
-		t.Fatalf("AI Search Health %+v", ai)
+	if ai["status"] != "empty" {
+		t.Fatalf("unaudited AI Search Health must stay empty %+v", ai)
 	}
 }
 
@@ -184,8 +184,8 @@ func TestSiteAuditRunFetchStoresRealPageCount(t *testing.T) {
 	}
 	th, _ := ov["thematic"].(map[string]any)
 	ai, _ := th["ai_search_health"].(map[string]any)
-	if ai["status"] != "not_implemented" {
-		t.Fatalf("must not invent AI Search Health %+v", ai)
+	if ai["status"] != "empty" {
+		t.Fatalf("stub crawl has no ai_search checks, must stay empty %+v", ai)
 	}
 
 	req = httptest.NewRequest(http.MethodGet, "/seo/site-audit", nil)

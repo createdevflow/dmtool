@@ -147,6 +147,14 @@ type SEORepository interface {
 
 	CountDomainRankRequests(userID uint, since time.Time) (int, error)
 	InsertDomainRankRequest(userID uint, domain string) error
+
+	CountPromptResearchRequests(userID uint, since time.Time) (int, error)
+	InsertPromptResearchRequest(userID uint, keyword string) error
+	FindVendorPromptResearchSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorPromptResearchSnapshot, error)
+	SaveVendorPromptResearchSnapshot(row *models.VendorPromptResearchSnapshot) error
+
+	CountBrandPerformanceRequests(userID uint, since time.Time) (int, error)
+	InsertBrandPerformanceRequest(userID uint, domain string) error
 }
 
 type gormSEORepository struct {
@@ -1256,4 +1264,57 @@ func (r *gormSEORepository) CountDomainRankRequests(userID uint, since time.Time
 
 func (r *gormSEORepository) InsertDomainRankRequest(userID uint, domain string) error {
 	return r.db.Create(&models.DomainRankRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountPromptResearchRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.PromptResearchRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertPromptResearchRequest(userID uint, keyword string) error {
+	return r.db.Create(&models.PromptResearchRequest{UserID: userID, Keyword: keyword}).Error
+}
+
+func (r *gormSEORepository) FindVendorPromptResearchSnapshot(keyword string, locationCode int, languageCode string) (*models.VendorPromptResearchSnapshot, error) {
+	var row models.VendorPromptResearchSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", keyword, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorPromptResearchSnapshot(row *models.VendorPromptResearchSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorPromptResearchSnapshot
+	err := r.db.Where("keyword = ? AND location_code = ? AND language_code = ?", row.Keyword, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) CountBrandPerformanceRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.BrandPerformanceRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertBrandPerformanceRequest(userID uint, domain string) error {
+	return r.db.Create(&models.BrandPerformanceRequest{UserID: userID, Domain: domain}).Error
 }

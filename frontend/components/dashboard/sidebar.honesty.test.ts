@@ -24,6 +24,11 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/seo/backlinks");
     expect(all).toContain("/seo/ai-visibility");
     expect(all).toContain("/seo/ai-visibility-gap");
+    expect(all).toContain("/seo/prompt-research");
+    expect(all).toContain("/seo/brand-performance");
+    expect(all).toContain("/seo/perception");
+    expect(all).toContain("/seo/narrative-drivers");
+    expect(all).toContain("/seo/questions");
     expect(all).toContain("/seo/keyword-gap");
     expect(all).toContain("/seo/domain-compare");
     expect(all).toContain("/seo/positioning-map");
@@ -58,6 +63,11 @@ describe("navGroups honesty", () => {
 
   it("does not list Semrush-only tools we do not ship", () => {
     const all = names();
+    expect(all).toContain("Prompt Research");
+    expect(all).toContain("Brand Performance");
+    expect(all).toContain("Perception");
+    expect(all).toContain("Narrative Drivers");
+    expect(all).toContain("Questions");
     expect(all).toContain("Keyword Magic Tool");
     expect(all).not.toContain("Keyword Magic Tool 2.0");
     expect(all).toContain("Keyword Strategy Builder");

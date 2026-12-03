@@ -75,6 +75,15 @@ func TestBuildReportsVisibilityFromRanks(t *testing.T) {
 	if rep.Overview.Visibility == nil || *rep.Overview.Visibility != 99 {
 		t.Fatalf("visibility=%v want 99", rep.Overview.Visibility)
 	}
+	if rep.AISearch.Locked {
+		t.Fatal("Pro+ must unlock the AI Search tab")
+	}
+	if rep.AISearch.Visibility.Status != "not_implemented" || rep.AISearch.AveragePosition.Status != "not_implemented" {
+		t.Fatalf("must not invent Prompt Tracking scores %+v", rep.AISearch)
+	}
+	if len(rep.AISearch.Engines) != 3 {
+		t.Fatalf("engines %+v", rep.AISearch.Engines)
+	}
 	if rep.Tags.Locked {
 		t.Fatal("Pro+ must unlock tags")
 	}

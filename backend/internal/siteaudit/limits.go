@@ -46,7 +46,7 @@ func ForPlan(planCode string, isAdmin bool) Limits {
 			JSRendering:      true,
 			Schedule:         true,
 			CompareCrawls:    true,
-			AISearchHealth:   false,
+			AISearchHealth:   true,
 			RunPageCap:       RunPageCap,
 		}
 	case models.PlanCodeProMonthly:
@@ -60,7 +60,7 @@ func ForPlan(planCode string, isAdmin bool) Limits {
 			JSRendering:      false,
 			Schedule:         true,
 			CompareCrawls:    true,
-			AISearchHealth:   false,
+			AISearchHealth:   true,
 			RunPageCap:       RunPageCap,
 		}
 	default:
@@ -74,7 +74,7 @@ func ForPlan(planCode string, isAdmin bool) Limits {
 			JSRendering:      false,
 			Schedule:         false,
 			CompareCrawls:    false,
-			AISearchHealth:   false,
+			AISearchHealth:   true,
 			RunPageCap:       RunPageCap,
 		}
 	}
@@ -94,7 +94,7 @@ func advancedLimits(planCode string) Limits {
 		JSRendering:      true,
 		Schedule:         true,
 		CompareCrawls:    true,
-		AISearchHealth:   false,
+		AISearchHealth:   true,
 		RunPageCap:       RunPageCap,
 	}
 }

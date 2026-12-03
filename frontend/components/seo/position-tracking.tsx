@@ -1210,13 +1210,34 @@ export function PositionTrackingPanel({
             reports.ai_search?.locked ? (
               <Locked plan={reports.ai_search.plan_needed} reason={reports.ai_search.reason} />
             ) : (
-              <div className="border border-slate-200 bg-white px-6 py-16 text-center">
-                <Sparkles className="w-6 h-6 mx-auto mb-3" style={{ color: ORANGE }} />
-                <p className="text-[13px] font-semibold text-slate-800">AI Search prompt tracking is not connected</p>
-                <p className="text-[12px] text-slate-500 mt-1 max-w-lg mx-auto">
-                  {reports.ai_search?.reason || data?.honesty?.ai_search}
-                </p>
-                <Link href="/seo/ai-visibility" className="inline-flex mt-4 h-8 items-center px-4 text-xs font-semibold text-white" style={{ background: ORANGE }}>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="border border-slate-200 bg-white p-4">
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Visibility</p>
+                    <p className="mt-2 text-[13px] text-slate-400">{reports.ai_search?.visibility?.label || "Not implemented"}</p>
+                  </div>
+                  <div className="border border-slate-200 bg-white p-4">
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Average Position</p>
+                    <p className="mt-2 text-[13px] text-slate-400">{reports.ai_search?.average_position?.label || "Not implemented"}</p>
+                  </div>
+                </div>
+                <div className="border border-slate-200 bg-white p-4">
+                  <p className="text-[13px] font-semibold text-slate-800 mb-2">Engines</p>
+                  <ul className="text-[13px] text-slate-600 space-y-1">
+                    {(reports.ai_search?.engines || [
+                      { name: "ChatGPT Search", status: "not_implemented" },
+                      { name: "Google AI Mode", status: "not_implemented" },
+                      { name: "Gemini", status: "not_implemented" },
+                    ]).map((eng: any) => (
+                      <li key={eng.name} className="flex items-center justify-between">
+                        <span>{eng.name}</span>
+                        <span className="text-[12px] text-slate-400">Not implemented</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="text-[12px] text-slate-500">{reports.ai_search?.honesty || reports.ai_search?.reason || data?.honesty?.ai_search}</p>
+                <Link href="/seo/ai-visibility" className="inline-flex h-8 items-center px-4 text-xs font-semibold text-white" style={{ background: ORANGE }}>
                   Open AI Visibility
                 </Link>
               </div>

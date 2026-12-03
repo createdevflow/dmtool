@@ -320,18 +320,25 @@ func splitRobotsField(line string) (key, val string, ok bool) {
 }
 
 func selectRobotsRules(groups []robotsGroup) (disallows, allows []string) {
-	var googlebot, star []robotsGroup
+	return robotsRulesForAgent(groups, "googlebot")
+}
+
+// robotsRulesForAgent returns Disallow/Allow lines for a named crawler.
+// A matching User-agent group wins over User-agent: *.
+func robotsRulesForAgent(groups []robotsGroup, agent string) (disallows, allows []string) {
+	want := strings.ToLower(strings.TrimSpace(agent))
+	var specific, star []robotsGroup
 	for _, g := range groups {
-		if robotsHasAgent(g, "googlebot") {
-			googlebot = append(googlebot, g)
+		if want != "" && robotsHasAgent(g, want) {
+			specific = append(specific, g)
 		}
 		if robotsHasAgent(g, "*") {
 			star = append(star, g)
 		}
 	}
 	use := star
-	if len(googlebot) > 0 {
-		use = googlebot
+	if len(specific) > 0 {
+		use = specific
 	}
 	for _, g := range use {
 		disallows = append(disallows, g.disallows...)

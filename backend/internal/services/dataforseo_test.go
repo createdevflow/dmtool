@@ -336,6 +336,81 @@ func TestAIVisibilitySectionErrorDoesNotInvent(t *testing.T) {
 	}
 }
 
+func TestPromptResearchUnconfigured(t *testing.T) {
+	svc := NewDataForSEOService("", "")
+	_, err := svc.PromptResearch(context.Background(), "seo tools", 10)
+	if err != ErrDataForSEONotConfigured {
+		t.Fatalf("err=%v want ErrDataForSEONotConfigured", err)
+	}
+}
+
+func TestPromptResearchParsesMockAPI(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "keywords_search_volume"):
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword":"seo tools","ai_search_volume":1200,"ai_monthly_searches":[{"year":2026,"month":5,"ai_search_volume":1200},{"year":2026,"month":4,"ai_search_volume":900}]}]}]}]}`))
+		case strings.Contains(r.URL.Path, "llm_mentions/target_metrics"):
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"aggregated_metrics":{"total":{"mentions":8,"ai_search_volume":40},"platform":[{"key":"google","mentions":6,"ai_search_volume":30},{"key":"chat_gpt","mentions":2,"ai_search_volume":10}],"sources_domain":[{"key":"rival.com","mentions":3,"ai_search_volume":12}],"brand_entities_title":[{"key":"Acme","mentions":4,"ai_search_volume":20}]}}]}]}`))
+		case strings.Contains(r.URL.Path, "related_keywords"):
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"items":[{"keyword_data":{"keyword":"seo tools","keyword_info":{"search_volume":5000},"keyword_properties":{"keyword_difficulty":40}}},{"keyword_data":{"keyword":"best seo tools","keyword_info":{"search_volume":880},"keyword_properties":{"keyword_difficulty":21}}}]}]}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
+	got, err := svc.PromptResearch(context.Background(), "SEO Tools", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Seed != "seo tools" || !got.VolumeOK || got.Volume != 1200 {
+		t.Fatalf("volume %+v", got)
+	}
+	if len(got.Monthly) != 2 || got.Monthly[0].AISearchVolume != 1200 {
+		t.Fatalf("monthly %+v", got.Monthly)
+	}
+	if !got.MentionsOK || len(got.Mentions.Brands) != 1 || got.Mentions.Brands[0].Title != "Acme" {
+		t.Fatalf("brands %+v", got.Mentions.Brands)
+	}
+	if len(got.Mentions.Sources) != 1 || got.Mentions.Sources[0].Domain != "rival.com" {
+		t.Fatalf("sources %+v", got.Mentions.Sources)
+	}
+	if !got.RelatedOK || len(got.Related) != 1 || got.Related[0].Keyword != "best seo tools" {
+		t.Fatalf("related %+v (seed itself must be skipped)", got.Related)
+	}
+}
+
+func TestPromptResearchSectionErrorDoesNotInvent(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(r.URL.Path, "keywords_search_volume") {
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":40100,"status_message":"Auth failed."}]}`))
+			return
+		}
+		if strings.Contains(r.URL.Path, "llm_mentions") {
+			_, _ = w.Write([]byte(`{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"aggregated_metrics":{"total":{"mentions":2,"ai_search_volume":5},"brand_entities_title":[{"key":"Acme","mentions":2}]}}]}]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	svc := &dataForSEO{login: "u", password: "p", client: srv.Client(), baseURL: srv.URL}
+	got, err := svc.PromptResearch(context.Background(), "seo tools", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.VolumeOK || got.Volume != 0 {
+		t.Fatalf("volume must stay empty on error %+v", got)
+	}
+	if !got.MentionsOK || len(got.Mentions.Brands) != 1 {
+		t.Fatalf("mentions %+v", got.Mentions)
+	}
+	if got.RelatedOK {
+		t.Fatal("related should fail when endpoint 404s")
+	}
+}
+
 func TestKeywordGapUnconfigured(t *testing.T) {
 	svc := NewDataForSEOService("", "")
 	_, err := svc.KeywordGap(context.Background(), "example.com", "rival.com")

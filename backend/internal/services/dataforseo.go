@@ -52,6 +52,7 @@ type DataForSEOService interface {
 	OrganicSERP(ctx context.Context, engine, device string, locationCode int, languageCode string, keywords, domains []string) ([]SERPKeywordResult, error)
 	ContentIdeasSERP(ctx context.Context, keyword, device string, depth int) (SERPKeywordResult, error)
 	RankedKeywordList(ctx context.Context, domain string, limit int) ([]RankedKeyword, error)
+	PromptResearch(ctx context.Context, seed string, limit int) (PromptResearchResult, error)
 }
 
 type dataForSEO struct {
@@ -151,6 +152,52 @@ func (s *dataForSEO) AIVisibility(ctx context.Context, domain string) (AIVisibil
 		out.CitationsError = err.Error()
 	} else {
 		out.CitationsOK = true
+	}
+	return out, nil
+}
+
+// PromptResearch pulls DataForSEO AI keyword volume, keyword-target LLM
+// Mentions, and Labs related keywords (United States / English). Topic
+// Difficulty is not in this feed. Results are not written to dashboard metrics.
+func (s *dataForSEO) PromptResearch(ctx context.Context, seed string, limit int) (PromptResearchResult, error) {
+	out := PromptResearchResult{
+		Source:       "dataforseo",
+		LocationCode: DataForSEOLocation,
+		LocationName: DataForSEOLocationName,
+		LanguageCode: DataForSEOLanguage,
+		Monthly:      []AIMonthlySearch{},
+		Mentions:     LLMMetrics{Sources: []LLMSourceDomain{}, Brands: []LLMBrand{}},
+		Related:      []RelatedKeyword{},
+		FetchedAt:    time.Now().UTC(),
+	}
+	if !s.Configured() {
+		return out, ErrDataForSEONotConfigured
+	}
+	kw := strings.ToLower(strings.TrimSpace(seed))
+	if kw == "" {
+		return out, fmt.Errorf("invalid keyword")
+	}
+	out.Seed = kw
+
+	if err := s.fillAIKeywordVolume(ctx, kw, &out); err != nil {
+		out.VolumeError = err.Error()
+	} else {
+		out.VolumeOK = true
+	}
+	if err := s.fillLLMKeywordMetrics(ctx, kw, &out.Mentions); err != nil {
+		out.MentionsError = err.Error()
+	} else {
+		out.MentionsOK = true
+	}
+	related, err := s.RelatedKeywords(ctx, kw)
+	if err != nil {
+		out.RelatedError = err.Error()
+	} else {
+		out.RelatedOK = related.RelatedOK
+		out.Related = related.Related
+		if limit > 0 && len(out.Related) > limit {
+			out.Related = out.Related[:limit]
+		}
 	}
 	return out, nil
 }
@@ -1220,9 +1267,10 @@ func (s *dataForSEO) fillLLMTargetMetrics(ctx context.Context, host, scope strin
 func parseLLMMetrics(raw json.RawMessage, host string) (LLMMetrics, error) {
 	var rows []struct {
 		AggregatedMetrics struct {
-			Platform      []llmMetricGroup `json:"platform"`
-			SourcesDomain []llmMetricGroup `json:"sources_domain"`
-			Total         struct {
+			Platform           []llmMetricGroup `json:"platform"`
+			SourcesDomain      []llmMetricGroup `json:"sources_domain"`
+			BrandEntitiesTitle []llmMetricGroup `json:"brand_entities_title"`
+			Total              struct {
 				Mentions       int `json:"mentions"`
 				AISearchVolume int `json:"ai_search_volume"`
 			} `json:"total"`
@@ -1232,13 +1280,18 @@ func parseLLMMetrics(raw json.RawMessage, host string) (LLMMetrics, error) {
 		return LLMMetrics{}, err
 	}
 	if len(rows) == 0 {
-		return LLMMetrics{}, fmt.Errorf("no llm mention metrics for %s", host)
+		label := host
+		if label == "" {
+			label = "keyword"
+		}
+		return LLMMetrics{}, fmt.Errorf("no llm mention metrics for %s", label)
 	}
 	agg := rows[0].AggregatedMetrics
 	out := LLMMetrics{
 		Mentions:       agg.Total.Mentions,
 		AISearchVolume: agg.Total.AISearchVolume,
 		Sources:        []LLMSourceDomain{},
+		Brands:         []LLMBrand{},
 	}
 	for _, p := range agg.Platform {
 		switch strings.ToLower(p.keyString()) {
@@ -1250,7 +1303,7 @@ func parseLLMMetrics(raw json.RawMessage, host string) (LLMMetrics, error) {
 	}
 	for _, s := range agg.SourcesDomain {
 		d := NormalizeDomain(s.keyString())
-		if d == "" || d == host {
+		if d == "" || (host != "" && d == host) {
 			continue
 		}
 		out.Sources = append(out.Sources, LLMSourceDomain{
@@ -1259,7 +1312,92 @@ func parseLLMMetrics(raw json.RawMessage, host string) (LLMMetrics, error) {
 			AISearchVolume: s.AISearchVolume,
 		})
 	}
+	for _, b := range agg.BrandEntitiesTitle {
+		title := strings.TrimSpace(b.keyString())
+		if title == "" {
+			continue
+		}
+		out.Brands = append(out.Brands, LLMBrand{
+			Title:          title,
+			Mentions:       b.Mentions,
+			AISearchVolume: b.AISearchVolume,
+		})
+	}
 	return out, nil
+}
+
+func (s *dataForSEO) fillAIKeywordVolume(ctx context.Context, keyword string, dest *PromptResearchResult) error {
+	raw, err := s.postLive(ctx, "/v3/ai_optimization/ai_keyword_data/keywords_search_volume/live", map[string]any{
+		"keywords":      []string{keyword},
+		"location_code": DataForSEOLocation,
+		"language_code": DataForSEOLanguage,
+	})
+	if err != nil {
+		return err
+	}
+	var rows []struct {
+		Keyword           string `json:"keyword"`
+		AISearchVolume    int    `json:"ai_search_volume"`
+		AIMonthlySearches []struct {
+			Year           int `json:"year"`
+			Month          int `json:"month"`
+			AISearchVolume int `json:"ai_search_volume"`
+		} `json:"ai_monthly_searches"`
+		Items []struct {
+			Keyword           string `json:"keyword"`
+			AISearchVolume    int    `json:"ai_search_volume"`
+			AIMonthlySearches []struct {
+				Year           int `json:"year"`
+				Month          int `json:"month"`
+				AISearchVolume int `json:"ai_search_volume"`
+			} `json:"ai_monthly_searches"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return err
+	}
+	if len(rows) == 0 {
+		return fmt.Errorf("no AI keyword volume for %s", keyword)
+	}
+	vol := rows[0].AISearchVolume
+	monthly := rows[0].AIMonthlySearches
+	if len(rows[0].Items) > 0 {
+		vol = rows[0].Items[0].AISearchVolume
+		monthly = rows[0].Items[0].AIMonthlySearches
+	} else if rows[0].Keyword == "" && vol == 0 && len(monthly) == 0 {
+		return fmt.Errorf("no AI keyword volume for %s", keyword)
+	}
+	dest.Volume = vol
+	dest.Monthly = []AIMonthlySearch{}
+	for _, m := range monthly {
+		dest.Monthly = append(dest.Monthly, AIMonthlySearch{
+			Year:           m.Year,
+			Month:          m.Month,
+			AISearchVolume: m.AISearchVolume,
+		})
+	}
+	return nil
+}
+
+func (s *dataForSEO) fillLLMKeywordMetrics(ctx context.Context, keyword string, dest *LLMMetrics) error {
+	raw, err := s.postLive(ctx, "/v3/ai_optimization/llm_mentions/target_metrics/live", map[string]any{
+		"target": []map[string]any{{
+			"keyword":      keyword,
+			"search_scope": []string{"any"},
+		}},
+		"location_code":       DataForSEOLocation,
+		"language_code":       DataForSEOLanguage,
+		"internal_list_limit": competitorLimit,
+	})
+	if err != nil {
+		return err
+	}
+	parsed, err := parseLLMMetrics(raw, "")
+	if err != nil {
+		return err
+	}
+	*dest = parsed
+	return nil
 }
 
 func (s *dataForSEO) fillOrganicOverview(ctx context.Context, host string, out *DomainExplorerResult) error {
@@ -1731,6 +1869,43 @@ type LLMMetrics struct {
 	Google         LLMPlatformMetrics `json:"google"`
 	ChatGPT        LLMPlatformMetrics `json:"chat_gpt"`
 	Sources        []LLMSourceDomain  `json:"sources"`
+	Brands         []LLMBrand         `json:"brands"`
+}
+
+type LLMBrand struct {
+	Title          string `json:"title"`
+	Mentions       int    `json:"mentions"`
+	AISearchVolume int    `json:"ai_search_volume"`
+}
+
+type AIMonthlySearch struct {
+	Year           int `json:"year"`
+	Month          int `json:"month"`
+	AISearchVolume int `json:"ai_search_volume"`
+}
+
+type PromptResearchResult struct {
+	Seed          string            `json:"seed"`
+	Source        string            `json:"source"`
+	LocationCode  int               `json:"location_code"`
+	LocationName  string            `json:"location_name"`
+	LanguageCode  string            `json:"language_code"`
+	Volume        int               `json:"volume"`
+	VolumeOK      bool              `json:"volume_ok"`
+	VolumeError   string            `json:"volume_error,omitempty"`
+	Monthly       []AIMonthlySearch `json:"monthly"`
+	Mentions      LLMMetrics        `json:"mentions"`
+	MentionsOK    bool              `json:"mentions_ok"`
+	MentionsError string            `json:"mentions_error,omitempty"`
+	Related       []RelatedKeyword  `json:"related"`
+	RelatedOK     bool              `json:"related_ok"`
+	RelatedError  string            `json:"related_error,omitempty"`
+	FetchedAt     time.Time         `json:"fetched_at"`
+	Cached        bool              `json:"cached"`
+}
+
+func (r PromptResearchResult) HasAnyData() bool {
+	return r.VolumeOK || r.MentionsOK || r.RelatedOK
 }
 
 type LLMPlatformMetrics struct {

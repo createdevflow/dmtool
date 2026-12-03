@@ -496,7 +496,7 @@ func ptHonesty() gin.H {
 	return gin.H{
 		"etv":        "Estimated traffic is not computed. Semrush ETV is proprietary.",
 		"visibility": "Visibility is the average of max(0, 100 − position) over ranked keywords in the current snapshot.",
-		"ai_search":  "ChatGPT, Baidu, and Google AI Mode prompt tracking are not connected.",
+		"ai_search":  "ChatGPT Search, Google AI Mode, and Gemini prompt tracking are not connected. Domain mention counts live under AI Visibility.",
 		"history":    "Only the latest lookup is stored. Daily archive is not kept yet.",
 	}
 }

@@ -467,6 +467,20 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.get(`/seo/ai-visibility?${params.toString()}`);
   },
+  getPromptResearch: (projectId: number, keyword?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keyword) params.set("keyword", keyword);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/prompt-research?${params.toString()}`);
+  },
+  getBrandPerformance: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (domain) params.set("domain", domain);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/seo/brand-performance?${params.toString()}`);
+  },
   getKeywordGap: (projectId: number, opts?: { domain?: string; competitor?: string; refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (opts?.domain) params.set("domain", opts.domain);

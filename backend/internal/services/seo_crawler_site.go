@@ -48,6 +48,7 @@ type SiteCrawlResult struct {
 	Indexability  IndexabilityReport
 	International InternationalReport
 	Markup        MarkupReport
+	AISearch      AISearchReport
 	StoppedReason string
 }
 
@@ -116,6 +117,10 @@ func (c *seoCrawler) CrawlSite(targetURL string, opts SiteCrawlOptions) (*SiteCr
 		robotsReport, robotsChecks := InspectRobots(client, robotsURL, result.CrawledAt)
 		result.Robots = robotsReport
 		result.SiteChecks = append(result.SiteChecks, robotsChecks...)
+
+		aiReport, aiChecks := InspectAISearch(client, seedFinal, result.CrawledAt)
+		result.AISearch = aiReport
+		result.SiteChecks = append(result.SiteChecks, aiChecks...)
 
 		sitemapReport, sitemapChecks := InspectSitemap(client, robotsReport.Sitemaps, seedFinal, result.CrawledAt)
 		result.Sitemap = sitemapReport

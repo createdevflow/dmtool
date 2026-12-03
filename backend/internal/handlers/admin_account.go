@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"backend/internal/aivisibility"
 	"backend/internal/domainoverview"
 	"backend/internal/keywordmagic"
 	"backend/internal/keywordoverview"
@@ -66,6 +67,8 @@ func (h *AdminHandler) SubscriptionInfo(c *gin.Context) {
 			h.platformUnit("Backlink Analytics", "backlink_analytics_requests", day, false),
 			h.platformUnit("Referring Domains", "referring_domains_requests", day, false),
 			h.platformUnit("Backlink Audit", "backlink_audit_requests", day, false),
+			h.platformUnit("Prompt Research", "prompt_research_requests", day, false),
+			h.platformUnit("Brand Performance", "brand_performance_requests", day, false),
 		},
 		"plan_catalog": []gin.H{
 			{"plan_code": models.PlanCodeFree, "plan_label": "Free", "reports_per_day": 10},
@@ -295,6 +298,7 @@ func (h *AdminHandler) userUnitsPayload(u *models.User, sub *models.Subscription
 	or := organicrankings.ForPlan(planCode, isStaff)
 	tp := toppages.ForPlan(planCode, isStaff)
 	ba, rd, au := linkbuilding.ForPlan(planCode, isStaff)
+	av := aivisibility.ForPlan(planCode, isStaff)
 	day := startOfUTCDay()
 	month := startOfUTCMonth()
 	week := time.Now().UTC().AddDate(0, 0, -7)
@@ -327,6 +331,8 @@ func (h *AdminHandler) userUnitsPayload(u *models.User, sub *models.Subscription
 			h.userTool("Backlink Analytics", "backlink_analytics_requests", uid, day, ba.RequestsPerDay, false),
 			h.userTool("Referring Domains", "referring_domains_requests", uid, day, rd.RequestsPerDay, false),
 			h.userTool("Backlink Audit", "backlink_audit_requests", uid, week, auditLimit, false),
+			h.userTool("Prompt Research", "prompt_research_requests", uid, day, av.RequestsPerDay, false),
+			h.userTool("Brand Performance", "brand_performance_requests", uid, day, av.RequestsPerDay, false),
 		},
 		"locked": []gin.H{
 			{"key": "individual_allocation", "status": "not_implemented", "label": "Not implemented", "hint": "Per-user unit split needs team seats."},

@@ -37,7 +37,7 @@ const listed = {
       pages_crawled: 2,
       page_limit: 100,
       site_health: { value: 80, status: "ok" },
-      ai_search_health: { status: "not_implemented", label: "Not implemented" },
+      ai_search_health: { value: 67, status: "ok" },
       errors: { value: 1, status: "ok" },
       warnings: { value: 3, status: "ok" },
       crawlability: { value: 90, status: "ok" },
@@ -92,7 +92,7 @@ describe("Site Audit Semrush list", () => {
                 linking: { value: 50, status: "ok" },
                 markups: { status: "empty" },
                 core_web_vitals: { status: "not_implemented", label: "Not implemented" },
-                ai_search_health: { status: "not_implemented", label: "Not implemented" },
+                ai_search_health: { value: 67, status: "ok" },
               },
               honesty: "This run crawled 2 HTML pages",
             },
@@ -123,7 +123,8 @@ describe("Site Audit Semrush list", () => {
     expect(screen.getByText("Core Web Vitals")).toBeInTheDocument();
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(screen.getByText("2 / 100")).toBeInTheDocument();
-    expect(screen.getAllByText("Not implemented").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Not implemented").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("67%")).toBeInTheDocument();
     expect(screen.queryByText("91%")).not.toBeInTheDocument();
 
     await user.click(screen.getByText("Acme"));
@@ -131,6 +132,6 @@ describe("Site Audit Semrush list", () => {
     expect(screen.getByRole("button", { name: /^Overview$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Issues$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Crawled Pages$/ })).toBeInTheDocument();
-    expect(screen.getAllByText("Not implemented").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Not implemented").length).toBeGreaterThanOrEqual(1);
   });
 });

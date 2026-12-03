@@ -43,6 +43,8 @@ type configuredDFS struct {
 	ideasSERPCalls          int
 	rankedList              []services.RankedKeyword
 	rankedCalls             int
+	promptResult            services.PromptResearchResult
+	promptCalls             int
 }
 
 func (f *configuredDFS) Configured() bool { return true }
@@ -150,6 +152,13 @@ func (f *configuredDFS) RankedKeywordList(_ context.Context, _ string, _ int) ([
 		return []services.RankedKeyword{}, nil
 	}
 	return f.rankedList, nil
+}
+func (f *configuredDFS) PromptResearch(_ context.Context, _ string, _ int) (services.PromptResearchResult, error) {
+	f.promptCalls++
+	if f.err != nil {
+		return f.promptResult, f.err
+	}
+	return f.promptResult, nil
 }
 
 func TestDomainExplorerUnconfigured(t *testing.T) {

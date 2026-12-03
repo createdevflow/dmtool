@@ -456,6 +456,8 @@ func registerSEORoutes(
 	g.POST("/seo/seo-writing-assistant", h.SaveSWADocument)
 	g.POST("/seo/seo-writing-assistant/ai", h.SWARewrite)
 	g.GET("/seo/ai-visibility", h.AIVisibility)
+	g.GET("/seo/prompt-research", h.PromptResearch)
+	g.GET("/seo/brand-performance", h.BrandPerformance)
 	g.GET("/seo/keyword-gap", h.KeywordGap)
 	g.GET("/seo/domain-compare", h.DomainCompare)
 	g.GET("/seo/content-gap", h.ContentGap)

@@ -8,7 +8,7 @@ import (
 
 func TestForPlanMatchesSemrushCaps(t *testing.T) {
 	free := ForPlan(models.PlanCodeFree, false)
-	if free.PlanLabel != "Free" || free.PagesPerAudit != 100 || free.Websites != 1 || free.JSRendering || free.Schedule || free.CompareCrawls || free.AISearchHealth {
+	if free.PlanLabel != "Free" || free.PagesPerAudit != 100 || free.Websites != 1 || free.JSRendering || free.Schedule || free.CompareCrawls || !free.AISearchHealth {
 		t.Fatalf("free limits %+v", free)
 	}
 	if free.RunPageCap != RunPageCap || RunPageCap != 8 {

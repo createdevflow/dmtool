@@ -176,6 +176,11 @@ export const navGroups: NavGroup[] = [
         items: [
           { name: "AI Visibility", href: "/seo/ai-visibility", icon: Sparkles },
           { name: "AI Visibility Gap", href: "/seo/ai-visibility-gap", icon: Eye },
+          { name: "Prompt Research", href: "/seo/prompt-research", icon: Search },
+          { name: "Brand Performance", href: "/seo/brand-performance", icon: BarChart3 },
+          { name: "Perception", href: "/seo/perception", icon: MessageSquare },
+          { name: "Narrative Drivers", href: "/seo/narrative-drivers", icon: FileText },
+          { name: "Questions", href: "/seo/questions", icon: Lightbulb },
         ],
       },
     ],

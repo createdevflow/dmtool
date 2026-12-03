@@ -52,6 +52,30 @@ type Snapshot struct {
 	Error        string       `json:"error,omitempty"`
 }
 
+// Cell is an honest empty / not_implemented metric. Never invent a number.
+type Cell struct {
+	Status string `json:"status"`
+	Label  string `json:"label,omitempty"`
+	Hint   string `json:"hint,omitempty"`
+}
+
+// AISearchEngine is one Prompt Tracking engine that is not connected.
+type AISearchEngine struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Hint   string `json:"hint,omitempty"`
+}
+
+// AISearchReport is the Position Tracking AI Search tab. Engines stay
+// Not implemented; mention counts live under AI Visibility.
+type AISearchReport struct {
+	Gate
+	Visibility      Cell             `json:"visibility"`
+	AveragePosition Cell             `json:"average_position"`
+	Engines         []AISearchEngine `json:"engines"`
+	Honesty         string           `json:"honesty"`
+}
+
 // Gate describes a plan-locked report.
 type Gate struct {
 	Locked     bool   `json:"locked"`
@@ -107,7 +131,7 @@ type Reports struct {
 	CompetitorsDiscovery DiscoveryReport  `json:"competitors_discovery"`
 	Cannibalization      CannibalReport   `json:"cannibalization"`
 	FeaturedSnippets     []SnippetRow     `json:"featured_snippets"`
-	AISearch             Gate             `json:"ai_search"`
+	AISearch             AISearchReport   `json:"ai_search"`
 	ShareOfVoice         SOVReport        `json:"share_of_voice"`
 	Historical           HistoricalReport `json:"historical"`
 	ScheduledExport      Gate             `json:"scheduled_export"`
@@ -353,10 +377,20 @@ func BuildReports(limits Limits, snap Snapshot, targetDomain string, trackedComp
 			Rows: buildCannibal(snap.Keywords, limits.Cannibalization),
 		},
 		FeaturedSnippets: buildSnippets(snap.Keywords, targetDomain),
-		AISearch: Gate{
-			Locked:     !limits.AISearch,
-			PlanNeeded: "Pro+",
-			Reason:     "ChatGPT, Baidu, and Google AI Mode prompt tracking are not connected. Google AI Overviews and ChatGPT mention counts live under AI Visibility when DataForSEO is queried.",
+		AISearch: AISearchReport{
+			Gate: Gate{
+				Locked:     !limits.AISearch,
+				PlanNeeded: "Pro+",
+				Reason:     "ChatGPT Search, Google AI Mode, and Gemini prompt tracking are not connected. DataForSEO LLM scrapers are not called from this tab.",
+			},
+			Visibility:      Cell{Status: "not_implemented", Label: "Not implemented", Hint: "Semrush Prompt Tracking Visibility % is not computed."},
+			AveragePosition: Cell{Status: "not_implemented", Label: "Not implemented", Hint: "Average AI answer position is not tracked."},
+			Engines: []AISearchEngine{
+				{Name: "ChatGPT Search", Status: "not_implemented", Hint: "Not connected."},
+				{Name: "Google AI Mode", Status: "not_implemented", Hint: "Not connected."},
+				{Name: "Gemini", Status: "not_implemented", Hint: "Not connected."},
+			},
+			Honesty: "Prompt Tracking engines are not connected. Domain mention counts live under AI Visibility.",
 		},
 		ShareOfVoice: SOVReport{
 			Gate:    gate(limits.ShareOfVoice, "Advanced"),

@@ -221,7 +221,7 @@ func emptyThematic() Thematic {
 		Linking:        emptyCell(),
 		Markups:        emptyCell(),
 		CoreWebVitals:  notImplemented("Not implemented", "Sitewide Core Web Vitals are not computed. PageSpeed is not called on this crawl."),
-		AISearchHealth: notImplemented("Not implemented", "AI Search Health is not computed."),
+		AISearchHealth: emptyCell(),
 	}
 }
 
@@ -244,7 +244,7 @@ func withDeltas(cur Thematic, prev *Snapshot, hasPrev bool) Thematic {
 	cur.Linking = apply(cur.Linking, func(t Thematic) ScoreCell { return t.Linking })
 	cur.Markups = apply(cur.Markups, func(t Thematic) ScoreCell { return t.Markups })
 	cur.CoreWebVitals = notImplemented("Not implemented", "Sitewide Core Web Vitals are not computed.")
-	cur.AISearchHealth = notImplemented("Not implemented", "AI Search Health is not computed.")
+	cur.AISearchHealth = apply(cur.AISearchHealth, func(t Thematic) ScoreCell { return t.AISearchHealth })
 	return cur
 }
 
@@ -384,6 +384,7 @@ func FromCrawl(res *services.SiteCrawlResult, pageLimit int, source string, plan
 	thematic.International = percentCell(allChecks, []string{"international"})
 	thematic.Performance = percentCell(allChecks, []string{"performance", "lighthouse"})
 	thematic.Markups = percentCell(allChecks, []string{"markup"})
+	thematic.AISearchHealth = percentCell(allChecks, []string{"ai_search"})
 	if snap.PagesCrawled >= 2 {
 		v := (pagesWithIn * 100) / snap.PagesCrawled
 		thematic.Linking = valueCell(v, nil)
@@ -445,7 +446,7 @@ func classifyIssue(ch services.AuditCheck) string {
 func DefaultHonesty(limits Limits, crawled int) string {
 	return "This run crawled " + strconv.Itoa(crawled) + " HTML pages (cap " +
 		strconv.Itoa(RunPageCap) + " per Start because of the 30s host timeout). Plan allows up to " +
-		strconv.Itoa(limits.PagesPerAudit) + " pages per audit. JS rendering is not implemented. AI Search Health is not computed. Sitewide Core Web Vitals are not computed. Auto-schedule is stored and not run."
+		strconv.Itoa(limits.PagesPerAudit) + " pages per audit. JS rendering is not implemented. AI Search Health is the percent of 8 AI crawler robots checks plus /llms.txt that passed on this crawl, not Semrush's proprietary Health score. Sitewide Core Web Vitals are not computed. Auto-schedule is stored and not run."
 }
 
 // ListRow is one Site Audit campaign-list row.
@@ -477,7 +478,7 @@ func ListRowFrom(projectID uint, projectName, domain string, pageLimit int, snap
 		ProjectName:    projectName,
 		Domain:         domain,
 		PageLimit:      pageLimit,
-		AISearchHealth: notImplemented("Not implemented", "AI Search Health is not computed."),
+		AISearchHealth: emptyCell(),
 		CoreWebVitals:  notImplemented("Not implemented", "Sitewide Core Web Vitals are not computed."),
 		SiteHealth:     emptyCell(),
 		Errors:         emptyCell(),
@@ -507,6 +508,7 @@ func ListRowFrom(projectID uint, projectName, domain string, pageLimit int, snap
 	row.Performance = th.Performance
 	row.Linking = th.Linking
 	row.Markups = th.Markups
+	row.AISearchHealth = th.AISearchHealth
 	return row
 }
 

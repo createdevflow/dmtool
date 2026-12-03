@@ -30,7 +30,7 @@ export function ContentOptimizerPanel({ projectId }: { projectId?: number }) {
       });
       setData(res.data.data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Optimizer failed");
+      toast(err?.response?.data?.error || "Optimizer failed", "error");
     } finally {
       setRunning(false);
     }

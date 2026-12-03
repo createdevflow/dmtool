@@ -23,9 +23,9 @@ export function AIArticlePanel({ projectId }: { projectId?: number }) {
     try {
       const res = await dashboardApi.postAIArticle({ project_id: projectId, keyword: keyword.trim(), title: title.trim() });
       setData(res.data.data);
-      if (res.data.data?.locked) toast.error("No LLM key is configured.");
+      if (res.data.data?.locked) toast("No LLM key is configured.", "error");
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Article generation failed");
+      toast(err?.response?.data?.error || "Article generation failed", "error");
     } finally {
       setRunning(false);
     }

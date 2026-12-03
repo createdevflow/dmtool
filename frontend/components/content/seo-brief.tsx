@@ -25,7 +25,7 @@ export function SEOBriefPanel({ projectId }: { projectId?: number }) {
       const res = await dashboardApi.getSEOBrief(projectId, keyword.trim(), fetch ? { fetch: true } : {});
       setData(res.data.data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "SEO Brief failed");
+      toast(err?.response?.data?.error || "SEO Brief failed", "error");
     } finally {
       setLoading(false);
       setSearching(false);

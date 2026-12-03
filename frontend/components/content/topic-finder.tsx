@@ -25,7 +25,7 @@ export function TopicFinderPanel({ projectId }: { projectId?: number }) {
       const res = await dashboardApi.getTopicFinder(projectId, keyword.trim(), fetch ? { fetch: true } : {});
       setData(res.data.data);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Topic Finder failed");
+      toast(err?.response?.data?.error || "Topic Finder failed", "error");
     } finally {
       setLoading(false);
       setSearching(false);

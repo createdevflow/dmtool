@@ -81,5 +81,16 @@ describe("Semrush two-pane user nav", () => {
     expect(screen.getByRole("link", { name: "Narrative Drivers" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Questions" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Site Audit" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Content" }));
+    expect(screen.getByRole("heading", { name: "Content" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Topic Finder" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SEO Brief Generator" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AI Article Generator" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Content Optimizer" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Content Repurposing" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My Content" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Site Audit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Topic Research" })).not.toBeInTheDocument();
   });
 });

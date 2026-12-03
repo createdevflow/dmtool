@@ -64,6 +64,13 @@ describe("navGroups honesty", () => {
     expect(all).toContain("/social/analytics");
     expect(all).toContain("/social/influencer");
     expect(all).toContain("/social/media-monitoring");
+    expect(all).toContain("/content/dashboard");
+    expect(all).toContain("/content/topic-finder");
+    expect(all).toContain("/content/seo-brief");
+    expect(all).toContain("/content/ai-article");
+    expect(all).toContain("/content/optimizer");
+    expect(all).toContain("/content/repurpose");
+    expect(all).toContain("/content/my-content");
   });
 
   it("does not list Semrush-only tools we do not ship", () => {
@@ -95,8 +102,12 @@ describe("navGroups honesty", () => {
     expect(all).not.toContain("AI PR");
     expect(all).not.toContain("Apps");
     expect(all).not.toContain("Traffic & Market");
-    expect(all).not.toContain("Topic Finder");
-    expect(all).not.toContain("AI Article Generator");
+    expect(all).toContain("Topic Finder");
+    expect(all).toContain("AI Article Generator");
+    expect(all).toContain("SEO Brief Generator");
+    expect(all).toContain("Content Optimizer");
+    expect(all).toContain("Content Repurposing");
+    expect(all).toContain("My Content");
     expect(all).not.toContain("Content Ideas");
   });
 
@@ -123,5 +134,26 @@ describe("navGroups honesty", () => {
     expect(pathRailId("/seo/brand-performance")).toBe("ai");
     expect(pathRailId("/seo/site-audit")).toBe("seo");
     expect(pathRailId("/ai/chat")).toBe("ai");
+  });
+
+  it("lists Content Toolkit on the Content rail, not SEO", () => {
+    const content = groupHrefs("content");
+    const seo = groupHrefs("seo");
+    for (const href of [
+      "/content/dashboard",
+      "/content/topic-finder",
+      "/content/seo-brief",
+      "/content/ai-article",
+      "/content/optimizer",
+      "/content/repurpose",
+      "/content/my-content",
+    ]) {
+      expect(content).toContain(href);
+      expect(seo).not.toContain(href);
+    }
+    expect(seo).toContain("/seo/topic-research");
+    expect(seo).toContain("/seo/content-template");
+    expect(pathRailId("/content/topic-finder")).toBe("content");
+    expect(pathRailId("/seo/topic-research")).toBe("seo");
   });
 });

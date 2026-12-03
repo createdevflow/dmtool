@@ -465,6 +465,14 @@ func registerSEORoutes(
 	g.GET("/seo/backlink-gap", h.BacklinkGap)
 	g.GET("/seo/backlink-explorer", h.BacklinkExplorer)
 	g.GET("/seo/ai-visibility-gap", h.AIVisibilityGap)
+
+	g.GET("/content/dashboard", h.ContentDashboard)
+	g.GET("/content/my-content", h.ContentMyContent)
+	g.GET("/content/topic-finder", h.ContentTopicFinder)
+	g.GET("/content/seo-brief", h.ContentSEOBrief)
+	g.POST("/content/ai-article", h.ContentAIArticle)
+	g.POST("/content/optimizer", h.ContentOptimizer)
+	g.POST("/content/repurpose", h.ContentRepurpose)
 }
 
 func registerSocialRoutes(

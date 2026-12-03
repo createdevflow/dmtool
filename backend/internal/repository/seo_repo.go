@@ -155,6 +155,14 @@ type SEORepository interface {
 
 	CountBrandPerformanceRequests(userID uint, since time.Time) (int, error)
 	InsertBrandPerformanceRequest(userID uint, domain string) error
+
+	CountContentToolkitRequests(userID uint, since time.Time) (int, error)
+	CountContentToolkitLLMRequests(userID uint, since time.Time) (int, error)
+	InsertContentToolkitRequest(userID uint, kind, seed string) error
+	FindVendorContentToolkitSnapshot(kind, keyword string, locationCode int, languageCode string) (*models.VendorContentToolkitSnapshot, error)
+	SaveVendorContentToolkitSnapshot(row *models.VendorContentToolkitSnapshot) error
+	ListContentToolkitDrafts(userID, projectID uint, limit int) ([]models.ContentToolkitDraft, error)
+	SaveContentToolkitDraft(row *models.ContentToolkitDraft) error
 }
 
 type gormSEORepository struct {
@@ -1317,4 +1325,73 @@ func (r *gormSEORepository) CountBrandPerformanceRequests(userID uint, since tim
 
 func (r *gormSEORepository) InsertBrandPerformanceRequest(userID uint, domain string) error {
 	return r.db.Create(&models.BrandPerformanceRequest{UserID: userID, Domain: domain}).Error
+}
+
+func (r *gormSEORepository) CountContentToolkitRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.ContentToolkitRequest{}).
+		Where("user_id = ? AND created_at >= ?", userID, since).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) CountContentToolkitLLMRequests(userID uint, since time.Time) (int, error) {
+	var n int64
+	err := r.db.Model(&models.ContentToolkitRequest{}).
+		Where("user_id = ? AND created_at >= ? AND kind IN ?", userID, since, []string{"article", "repurpose"}).
+		Count(&n).Error
+	return int(n), err
+}
+
+func (r *gormSEORepository) InsertContentToolkitRequest(userID uint, kind, seed string) error {
+	return r.db.Create(&models.ContentToolkitRequest{UserID: userID, Kind: kind, Seed: seed}).Error
+}
+
+func (r *gormSEORepository) FindVendorContentToolkitSnapshot(kind, keyword string, locationCode int, languageCode string) (*models.VendorContentToolkitSnapshot, error) {
+	var row models.VendorContentToolkitSnapshot
+	err := r.db.Where("kind = ? AND keyword = ? AND location_code = ? AND language_code = ?", kind, keyword, locationCode, languageCode).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (r *gormSEORepository) SaveVendorContentToolkitSnapshot(row *models.VendorContentToolkitSnapshot) error {
+	if row == nil {
+		return nil
+	}
+	var existing models.VendorContentToolkitSnapshot
+	err := r.db.Where("kind = ? AND keyword = ? AND location_code = ? AND language_code = ?", row.Kind, row.Keyword, row.LocationCode, row.LanguageCode).
+		First(&existing).Error
+	if err == nil {
+		existing.Source = row.Source
+		existing.Payload = row.Payload
+		existing.FetchedAt = row.FetchedAt
+		return r.db.Save(&existing).Error
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return r.db.Create(row).Error
+}
+
+func (r *gormSEORepository) ListContentToolkitDrafts(userID, projectID uint, limit int) ([]models.ContentToolkitDraft, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	var rows []models.ContentToolkitDraft
+	q := r.db.Where("user_id = ?", userID)
+	if projectID > 0 {
+		q = q.Where("project_id = ?", projectID)
+	}
+	err := q.Order("updated_at desc").Limit(limit).Find(&rows).Error
+	return rows, err
+}
+
+func (r *gormSEORepository) SaveContentToolkitDraft(row *models.ContentToolkitDraft) error {
+	if row == nil {
+		return nil
+	}
+	return r.db.Create(row).Error
 }

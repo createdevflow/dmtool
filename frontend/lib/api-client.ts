@@ -474,6 +474,31 @@ export const dashboardApi = {
     else if (opts?.fetch) params.set("fetch", "1");
     return apiClient.get(`/seo/prompt-research?${params.toString()}`);
   },
+  getContentDashboard: (projectId: number) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    return apiClient.get(`/content/dashboard?${params.toString()}`);
+  },
+  getContentMyContent: (projectId: number) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    return apiClient.get(`/content/my-content?${params.toString()}`);
+  },
+  getTopicFinder: (projectId: number, keyword?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keyword) params.set("keyword", keyword);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/content/topic-finder?${params.toString()}`);
+  },
+  getSEOBrief: (projectId: number, keyword?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
+    const params = new URLSearchParams({ project_id: String(projectId) });
+    if (keyword) params.set("keyword", keyword);
+    if (opts?.refresh) params.set("refresh", "1");
+    else if (opts?.fetch) params.set("fetch", "1");
+    return apiClient.get(`/content/seo-brief?${params.toString()}`);
+  },
+  postAIArticle: (data: Record<string, unknown>) => apiClient.post("/content/ai-article", data),
+  postContentOptimizer: (data: Record<string, unknown>) => apiClient.post("/content/optimizer", data),
+  postContentRepurpose: (data: Record<string, unknown>) => apiClient.post("/content/repurpose", data),
   getBrandPerformance: (projectId: number, domain?: string, opts?: { refresh?: boolean; fetch?: boolean }) => {
     const params = new URLSearchParams({ project_id: String(projectId) });
     if (domain) params.set("domain", domain);

@@ -213,6 +213,41 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    id: "content",
+    title: "Content",
+    icon: FileText,
+    modes: ALL,
+    defaultOpen: true,
+    defaultHref: "/content/dashboard",
+    sections: [
+      {
+        items: [
+          { name: "Dashboard", href: "/content/dashboard", icon: LayoutDashboard },
+        ],
+      },
+      {
+        title: "Create",
+        items: [
+          { name: "Topic Finder", href: "/content/topic-finder", icon: Lightbulb },
+          { name: "SEO Brief Generator", href: "/content/seo-brief", icon: FileText },
+          { name: "AI Article Generator", href: "/content/ai-article", icon: PenTool },
+        ],
+      },
+      {
+        title: "Improve",
+        items: [
+          { name: "Content Optimizer", href: "/content/optimizer", icon: Search },
+          { name: "Content Repurposing", href: "/content/repurpose", icon: MessageSquare },
+        ],
+      },
+      {
+        items: [
+          { name: "My Content", href: "/content/my-content", icon: Bookmark },
+        ],
+      },
+    ],
+  },
+  {
     id: "ai",
     title: "AI",
     icon: Sparkles,
@@ -294,6 +329,7 @@ export function pathRailId(pathname: string): string {
   if (best) return best.id;
   if (pathname.startsWith("/seo/")) return "seo";
   if (pathname.startsWith("/social/")) return "social";
+  if (pathname.startsWith("/content")) return "content";
   if (pathname.startsWith("/ai/")) return "ai";
   if (
     pathname.startsWith("/projects") ||

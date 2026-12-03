@@ -56,6 +56,8 @@ describe("Semrush two-pane user nav", () => {
     expect(screen.queryByText("Keyword Magic Tool 2.0")).not.toBeInTheDocument();
     expect(screen.queryByText("Search")).not.toBeInTheDocument();
     expect(screen.queryByText("Combined")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Prompt Research" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "AI Visibility", exact: true })).not.toBeInTheDocument();
   });
 
   it("switches the tool list when a rail is clicked", async () => {
@@ -65,6 +67,19 @@ describe("Semrush two-pane user nav", () => {
     await user.click(screen.getByRole("button", { name: "Social" }));
     expect(screen.getByRole("heading", { name: "Social" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Profile Analyzer" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Site Audit" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "AI" }));
+    expect(screen.getByRole("heading", { name: "AI" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AI Chat Assistant" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Content Generator" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AI Visibility", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AI Visibility Gap", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Prompt Research" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Brand Performance" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Perception" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Narrative Drivers" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Questions" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Site Audit" })).not.toBeInTheDocument();
   });
 });

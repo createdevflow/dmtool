@@ -179,7 +179,7 @@ export function BrandPerformancePanel({
         <div className="px-4 pt-3 pb-0">
           <p className="text-[11px] text-slate-400">
             <Link href="/dashboard" className="hover:text-slate-600">Home</Link>
-            {" › "}SEO{" › "}
+            {" › "}AI{" › "}
             <Link href="/seo/ai-visibility" className="hover:text-slate-600">AI Visibility</Link>
             {" › "}
             <span className="text-slate-600">{TABS.find((t) => t.id === tab)?.label}</span>

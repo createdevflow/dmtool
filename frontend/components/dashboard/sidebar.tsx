@@ -171,18 +171,6 @@ export const navGroups: NavGroup[] = [
           { name: "Domain Rank", href: "/seo/semrush-rank", icon: Award },
         ],
       },
-      {
-        title: "AI Visibility",
-        items: [
-          { name: "AI Visibility", href: "/seo/ai-visibility", icon: Sparkles },
-          { name: "AI Visibility Gap", href: "/seo/ai-visibility-gap", icon: Eye },
-          { name: "Prompt Research", href: "/seo/prompt-research", icon: Search },
-          { name: "Brand Performance", href: "/seo/brand-performance", icon: BarChart3 },
-          { name: "Perception", href: "/seo/perception", icon: MessageSquare },
-          { name: "Narrative Drivers", href: "/seo/narrative-drivers", icon: FileText },
-          { name: "Questions", href: "/seo/questions", icon: Lightbulb },
-        ],
-      },
     ],
   },
   {
@@ -238,6 +226,18 @@ export const navGroups: NavGroup[] = [
           { name: "Content Generator", href: "/ai/content", icon: PenTool },
         ],
       },
+      {
+        title: "AI Visibility",
+        items: [
+          { name: "AI Visibility", href: "/seo/ai-visibility", icon: Sparkles },
+          { name: "AI Visibility Gap", href: "/seo/ai-visibility-gap", icon: Eye },
+          { name: "Prompt Research", href: "/seo/prompt-research", icon: Search },
+          { name: "Brand Performance", href: "/seo/brand-performance", icon: BarChart3 },
+          { name: "Perception", href: "/seo/perception", icon: MessageSquare },
+          { name: "Narrative Drivers", href: "/seo/narrative-drivers", icon: FileText },
+          { name: "Questions", href: "/seo/questions", icon: Lightbulb },
+        ],
+      },
     ],
   },
   {
@@ -279,6 +279,19 @@ export const navGroups: NavGroup[] = [
 
 export function pathRailId(pathname: string): string {
   if (pathname.startsWith("/admin")) return "admin";
+  let best: { id: string; len: number } | null = null;
+  for (const g of navGroups) {
+    for (const s of g.sections) {
+      for (const item of s.items) {
+        if (pathname === item.href || pathname.startsWith(item.href + "/")) {
+          if (!best || item.href.length > best.len) {
+            best = { id: g.id, len: item.href.length };
+          }
+        }
+      }
+    }
+  }
+  if (best) return best.id;
   if (pathname.startsWith("/seo/")) return "seo";
   if (pathname.startsWith("/social/")) return "social";
   if (pathname.startsWith("/ai/")) return "ai";

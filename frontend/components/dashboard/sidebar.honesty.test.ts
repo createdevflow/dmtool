@@ -8,7 +8,7 @@ vi.mock("next/link", () => ({
   default: ({ children }: { children: unknown }) => children,
 }));
 
-import { navGroups } from "./sidebar";
+import { navGroups, pathRailId } from "./sidebar";
 
 function hrefs() {
   return navGroups.flatMap((g) => g.sections.flatMap((s) => s.items.map((i) => i.href)));
@@ -16,6 +16,11 @@ function hrefs() {
 
 function names() {
   return navGroups.flatMap((g) => g.sections.flatMap((s) => s.items.map((i) => i.name)));
+}
+
+function groupHrefs(id: string) {
+  const g = navGroups.find((x) => x.id === id);
+  return g ? g.sections.flatMap((s) => s.items.map((i) => i.href)) : [];
 }
 
 describe("navGroups honesty", () => {
@@ -93,5 +98,30 @@ describe("navGroups honesty", () => {
     expect(all).not.toContain("Topic Finder");
     expect(all).not.toContain("AI Article Generator");
     expect(all).not.toContain("Content Ideas");
+  });
+
+  it("lists AI Visibility toolkit on the AI rail, not SEO", () => {
+    const ai = groupHrefs("ai");
+    const seo = groupHrefs("seo");
+    for (const href of [
+      "/seo/ai-visibility",
+      "/seo/ai-visibility-gap",
+      "/seo/prompt-research",
+      "/seo/brand-performance",
+      "/seo/perception",
+      "/seo/narrative-drivers",
+      "/seo/questions",
+    ]) {
+      expect(ai).toContain(href);
+      expect(seo).not.toContain(href);
+    }
+    expect(ai).toContain("/ai/chat");
+    expect(ai).toContain("/ai/content");
+    expect(pathRailId("/seo/prompt-research")).toBe("ai");
+    expect(pathRailId("/seo/ai-visibility")).toBe("ai");
+    expect(pathRailId("/seo/ai-visibility-gap")).toBe("ai");
+    expect(pathRailId("/seo/brand-performance")).toBe("ai");
+    expect(pathRailId("/seo/site-audit")).toBe("seo");
+    expect(pathRailId("/ai/chat")).toBe("ai");
   });
 });

@@ -17,6 +17,15 @@ const REPORT_TYPES = [
   "Topic Research",
   "SEO Content Template",
   "SEO Writing Assistant",
+  "Backlink Analytics",
+  "Referring Domains",
+  "Backlink Audit",
+  "Prompt Research",
+  "Brand Performance",
+  "Content Toolkit",
+  "Social Tracker",
+  "SEOquake",
+  "Domain Rank",
 ];
 
 export function QueryLogPanel() {

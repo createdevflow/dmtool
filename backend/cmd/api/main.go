@@ -183,7 +183,7 @@ func main() {
 	registerSyncRoutes(api, projectRepo, metricRepo, oauthRepo, seoRepo, gscService, metaService, linkedinService, keywordService, crawlerService, encKey, cfg.MetaPageAccessToken, os.Getenv("LINKEDIN_ACCESS_TOKEN"))
 	registerIntegrationRoutes(api, projectRepo, oauthRepo, gscOAuthConfig, metaOAuthConfig, linkedinOAuthConfig, encKey, cfg)
 	registerBillingRoutes(api, database, userRepo, subscriptionRepo, planRepo, projectRepo, entitlementsSvc)
-	registerAdminRoutes(api, database, userRepo, subscriptionRepo, planRepo, auditRepo, projectRepo, activityRepo, privateKey, dataForSEOService.Configured())
+	registerAdminRoutes(api, database, userRepo, subscriptionRepo, planRepo, auditRepo, projectRepo, activityRepo, privateKey, dataForSEOService.Configured(), cfg.OpenAIAPIKey != "", cfg.RapidAPIKey != "")
 	r.POST("/api/billing/webhook", handlers.NewBillingHandler(database, userRepo, subscriptionRepo, planRepo, projectRepo, entitlementsSvc).Webhook)
 	// User preferences (phase 3): read/update dashboard_mode.
 	prefsHandler := handlers.NewPreferencesHandler(prefRepo)
@@ -291,9 +291,11 @@ func registerAdminRoutes(g *gin.RouterGroup, database *gorm.DB,
 	auditRepo repository.AdminAuditLogRepository,
 	projRepo repository.ProjectRepository,
 	activityRepo repository.UserActivityRepository,
-	privKey *rsa.PrivateKey, dfsConfigured bool) {
+	privKey *rsa.PrivateKey, dfsConfigured, openaiConfigured, rapidAPIConfigured bool) {
 	h := handlers.NewAdminHandler(database, userRepo, subRepo, planRepo, auditRepo, projRepo, activityRepo, privKey)
 	h.SetDataForSEOConfigured(dfsConfigured)
+	h.SetOpenAIConfigured(openaiConfigured)
+	h.SetRapidAPIConfigured(rapidAPIConfigured)
 	g.POST("/admin/users/:id/stop-impersonation", middleware.AllowStopImpersonation(), h.StopImpersonation)
 
 	gateErr := db.SuperAdminCatalogReady(database)

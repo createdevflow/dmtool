@@ -25,7 +25,35 @@ type IntegrationsData = {
     last_synced_at: string | null;
   }>;
   dataforseo?: { configured: boolean; label: string; hint: string };
+  openai?: { configured: boolean; label: string; hint: string };
+  rapidapi?: { configured: boolean; label: string; hint: string };
 };
+
+type VendorFlag = { configured: boolean; label: string; hint: string };
+
+function VendorFlagCard({ flag, description }: { flag: VendorFlag; description: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{flag.label}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex items-start justify-between gap-4">
+        <div>
+          <Badge className={cn("text-[10px]", flag.configured ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700")}>
+            {flag.configured ? "Connected" : "Not connected"}
+          </Badge>
+          <p className="text-sm text-slate-500 mt-2">{flag.hint || "—"}</p>
+        </div>
+        {flag.configured ? (
+          <CheckCircle className="w-5 h-5 text-emerald-500" />
+        ) : (
+          <XCircle className="w-5 h-5 text-slate-400" />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 const PROVIDER_LABELS: Record<string, string> = {
   google: "Google Search Console",
@@ -122,27 +150,26 @@ export default function AdminIntegrationsPage() {
         </Card>
       </div>
 
-      {data?.dataforseo ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{data.dataforseo.label || "DataForSEO Labs"}</CardTitle>
-            <CardDescription>Platform vendor for keyword and competitive lookups. Keys stay in server env.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-start justify-between gap-4">
-            <div>
-              <Badge className={cn("text-[10px]", data.dataforseo.configured ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700")}>
-                {data.dataforseo.configured ? "Connected" : "Not connected"}
-              </Badge>
-              <p className="text-sm text-slate-500 mt-2">{data.dataforseo.hint || "—"}</p>
-            </div>
-            {data.dataforseo.configured ? (
-              <CheckCircle className="w-5 h-5 text-emerald-500" />
-            ) : (
-              <XCircle className="w-5 h-5 text-slate-400" />
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {data?.dataforseo ? (
+          <VendorFlagCard
+            flag={data.dataforseo}
+            description="Platform vendor for keyword and competitive lookups. Keys stay in server env."
+          />
+        ) : null}
+        {data?.openai ? (
+          <VendorFlagCard
+            flag={data.openai}
+            description="LLM drafts for Content Toolkit. Keys stay in server env."
+          />
+        ) : null}
+        {data?.rapidapi ? (
+          <VendorFlagCard
+            flag={data.rapidapi}
+            description="Public Instagram lookup fallback for Social Tracker. Keys stay in server env."
+          />
+        ) : null}
+      </div>
 
       {/* Provider cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

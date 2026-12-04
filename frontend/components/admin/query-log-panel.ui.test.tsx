@@ -66,4 +66,24 @@ describe("Query Log", () => {
     expect(screen.queryByText("Historical")).not.toBeInTheDocument();
     expect(screen.queryByText("Not implemented")).not.toBeInTheDocument();
   });
+
+  it("lists billed Search tools in the report-type filter", async () => {
+    queryLog.mockResolvedValue({
+      data: { data: { entries: [], total: 0, page: 1, size: 25, honesty: "Empty stays —." } },
+    });
+    render(<QueryLogPanel />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Query Log" })).toBeInTheDocument());
+    const select = screen.getByRole("combobox");
+    for (const label of [
+      "Content Toolkit",
+      "Prompt Research",
+      "Brand Performance",
+      "Social Tracker",
+      "SEOquake",
+      "Domain Rank",
+      "Backlink Analytics",
+    ]) {
+      expect(select).toHaveTextContent(label);
+    }
+  });
 });

@@ -202,6 +202,97 @@ func TestQueryLog_ShowsInsertedKeywordOverview(t *testing.T) {
 	}
 }
 
+func TestQueryLog_ShowsInsertedToolkitRows(t *testing.T) {
+	ah := newAccountHarness(t)
+	uid := ah.owner.ID
+	if err := ah.h.db.Create(&models.ContentToolkitRequest{UserID: uid, Kind: "seo_toolkit", Seed: "blog ideas"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ah.h.db.Create(&models.PromptResearchRequest{UserID: uid, Keyword: "crm prompts"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ah.h.db.Create(&models.BrandPerformanceRequest{UserID: uid, Domain: "acme.com"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ah.h.db.Create(&models.SocialTrackerRequest{UserID: uid, Handle: "acme", Platform: "instagram"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ah.h.db.Create(&models.PageInspectRequest{UserID: uid, URL: "https://acme.com/pricing"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ah.h.db.Create(&models.DomainRankRequest{UserID: uid, Domain: "acme.com"}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	_, env := getJSON(t, ah.router(), "/admin/query-log")
+	entries, _ := dataMap(t, env)["entries"].([]any)
+	if len(entries) != 6 {
+		t.Fatalf("entries len=%d want 6 body=%v", len(entries), env)
+	}
+	got := map[string]string{}
+	for _, raw := range entries {
+		row, _ := raw.(map[string]any)
+		rt, _ := row["report_type"].(string)
+		q, _ := row["query"].(string)
+		got[rt] = q
+	}
+	want := map[string]string{
+		"Content Toolkit":   "blog ideas",
+		"Prompt Research":   "crm prompts",
+		"Brand Performance": "acme.com",
+		"Social Tracker":    "acme",
+		"SEOquake":          "https://acme.com/pricing",
+		"Domain Rank":       "acme.com",
+	}
+	for rt, q := range want {
+		if got[rt] != q {
+			t.Errorf("%s query = %q want %q", rt, got[rt], q)
+		}
+	}
+
+	_, filtered := getJSON(t, ah.router(), "/admin/query-log?report_type=Content+Toolkit")
+	filt := dataMap(t, filtered)["entries"].([]any)
+	if len(filt) != 1 {
+		t.Fatalf("report_type=Content Toolkit len=%d want 1", len(filt))
+	}
+	row, _ := filt[0].(map[string]any)
+	if row["report_type"] != "Content Toolkit" || row["query"] != "blog ideas" {
+		t.Fatalf("filtered row = %#v", row)
+	}
+}
+
+func TestIntegrationsStatus_VendorFlags(t *testing.T) {
+	ah := newAccountHarness(t)
+	ah.h.SetDataForSEOConfigured(true)
+	ah.h.SetOpenAIConfigured(true)
+	ah.h.SetRapidAPIConfigured(false)
+	r := gin.New()
+	r.GET("/admin/integrations/status", ah.h.IntegrationsStatus)
+	code, env := getJSON(t, r, "/admin/integrations/status")
+	if code != http.StatusOK {
+		t.Fatalf("status=%d env=%v", code, env)
+	}
+	d := dataMap(t, env)
+	openai, _ := d["openai"].(map[string]any)
+	if openai["configured"] != true {
+		t.Fatalf("openai.configured = %v want true", openai["configured"])
+	}
+	if openai["label"] != "OpenAI / LLM" {
+		t.Fatalf("openai.label = %v", openai["label"])
+	}
+	rapid, _ := d["rapidapi"].(map[string]any)
+	if rapid["configured"] != false {
+		t.Fatalf("rapidapi.configured = %v want false", rapid["configured"])
+	}
+	if rapid["label"] != "RapidAPI" {
+		t.Fatalf("rapidapi.label = %v", rapid["label"])
+	}
+	dfs, _ := d["dataforseo"].(map[string]any)
+	if dfs["configured"] != true {
+		t.Fatalf("dataforseo.configured = %v want true", dfs["configured"])
+	}
+}
+
 func TestUserUnits_FreePlanTenPerDay(t *testing.T) {
 	ah := newAccountHarness(t)
 	code, env := getJSON(t, ah.router(), fmt.Sprintf("/admin/users/%d/units", ah.owner.ID))

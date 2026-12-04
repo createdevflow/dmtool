@@ -34,11 +34,7 @@ func (h *AdminHandler) SubscriptionInfo(c *gin.Context) {
 	day := startOfUTCDay()
 	month := startOfUTCMonth()
 	utils.Success(c, gin.H{
-		"dataforseo": gin.H{
-			"configured": h.dfsConfigured,
-			"label":      "DataForSEO Labs",
-			"hint":       "Keys live in server env. This flag is connected or not connected only.",
-		},
+		"dataforseo": vendorEnvFlag(h.dfsConfigured, "DataForSEO Labs"),
 		"seats": gin.H{
 			"used":   userCount,
 			"limit":  userCount,
@@ -82,7 +78,7 @@ func (h *AdminHandler) SubscriptionInfo(c *gin.Context) {
 	}, nil)
 }
 
-// QueryLog lists stored SEO Search rows (Semrush Query Log).
+// QueryLog lists stored Search rows (Semrush Query Log).
 func (h *AdminHandler) QueryLog(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	if page < 1 {
@@ -123,6 +119,18 @@ SELECT user_id, created_at, query, report_type FROM (
   SELECT user_id, created_at, domain, 'Referring Domains' FROM referring_domains_requests
   UNION ALL
   SELECT user_id, created_at, domain, 'Backlink Audit' FROM backlink_audit_requests
+  UNION ALL
+  SELECT user_id, created_at, keyword, 'Prompt Research' FROM prompt_research_requests
+  UNION ALL
+  SELECT user_id, created_at, domain, 'Brand Performance' FROM brand_performance_requests
+  UNION ALL
+  SELECT user_id, created_at, seed, 'Content Toolkit' FROM content_toolkit_requests
+  UNION ALL
+  SELECT user_id, created_at, handle, 'Social Tracker' FROM social_tracker_requests
+  UNION ALL
+  SELECT user_id, created_at, url, 'SEOquake' FROM page_inspect_requests
+  UNION ALL
+  SELECT user_id, created_at, domain, 'Domain Rank' FROM domain_rank_requests
 ) q`
 	where := []string{"1=1"}
 	args := []any{}

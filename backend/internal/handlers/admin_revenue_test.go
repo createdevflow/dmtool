@@ -22,11 +22,11 @@ import (
 // contributes ONE active subscription to MRR. The fix alongside
 // this test ensures the AdminHandler.Stats query:
 //
-//   1. Sums monthly_cents / yearly_cents only over status='active'
-//      rows, so historical canceled rows never inflate MRR.
-//   2. The PlanBreakdown map is restricted to active|trialing
-//      rows, not all plan_code rows — so the per-plan total
-//      matches the active entitlement count exactly.
+//  1. Sums monthly_cents / yearly_cents only over status='active'
+//     rows, so historical canceled rows never inflate MRR.
+//  2. The PlanBreakdown map is restricted to active|trialing
+//     rows, not all plan_code rows — so the per-plan total
+//     matches the active entitlement count exactly.
 //
 // What this test does NOT cover: ensuring the subscriptions table
 // itself enforces at-most-one-active-per-user (DEFER-007). The
@@ -91,6 +91,25 @@ func TestAdminStatsMRR_HandlesOrphanedRows(t *testing.T) {
 	}
 	if got.PlanBreakdown["pro_yearly"] != 1 {
 		t.Errorf("planBreakdown.pro_yearly = %d, want 1", got.PlanBreakdown["pro_yearly"])
+	}
+	if got.MRRMonthlyCents != 5800 {
+		t.Errorf("MRRMonthlyCents = %d, want 5800 (two active pro_monthly × plan-table 2900)", got.MRRMonthlyCents)
+	}
+	if got.MRRYearlyProxyCents != 2416 {
+		t.Errorf("MRRYearlyProxyCents = %d, want 2416 (one pro_yearly × 29000/12)", got.MRRYearlyProxyCents)
+	}
+	revByCode := map[string]adminPlanRevenue{}
+	for _, row := range got.PlanRevenue {
+		revByCode[row.PlanCode] = row
+	}
+	if row := revByCode["pro_monthly"]; row.Count != 2 || row.MonthlyCents != 2900 || row.ContributionCents != 5800 {
+		t.Errorf("plan_revenue pro_monthly = %+v, want count=2 monthly_cents=2900 contribution=5800", row)
+	}
+	if row := revByCode["pro_yearly"]; row.Count != 1 || row.YearlyCents != 29000 || row.ContributionCents != 2416 {
+		t.Errorf("plan_revenue pro_yearly = %+v, want count=1 yearly_cents=29000 contribution=2416", row)
+	}
+	if row := revByCode["free"]; row.Count != 1 || row.ContributionCents != 0 {
+		t.Errorf("plan_revenue free = %+v, want count=1 contribution=0", row)
 	}
 }
 

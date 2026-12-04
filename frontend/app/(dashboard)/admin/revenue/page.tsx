@@ -5,7 +5,6 @@ import {
   DollarSign, TrendingUp, CreditCard, Users, ArrowLeft
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { adminApi, type AdminStats } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 
@@ -36,14 +35,19 @@ export default function AdminRevenuePage() {
   const fmtDollars = (cents: number) =>
     cents === 0 ? "$0" : `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 0 })}`;
 
-  // Compute monthly vs yearly revenue breakdown
   const planBreakdown = stats.plan_breakdown ?? {};
-  const proMonthlyCount = planBreakdown["pro_monthly"] || 0;
-  const proYearlyCount = planBreakdown["pro_yearly"] || 0;
-  const monthlyRevenueCents = proMonthlyCount * 2900;
-  const yearlyRevenueCents = proYearlyCount * 29000;
-  const monthlyContribution = monthlyRevenueCents;
-  const yearlyContribution = Math.round(yearlyRevenueCents / 12);
+  const planRevenue = stats.plan_revenue ?? [];
+
+  const priceHint = (row: { count: number; monthly_cents: number; yearly_cents: number }) => {
+    const people = row.count === 1 ? "subscriber" : "subscribers";
+    if (row.yearly_cents > 0) {
+      return `${row.count} ${people} × ${fmtDollars(row.yearly_cents)}/yr (÷12)`;
+    }
+    if (row.monthly_cents > 0) {
+      return `${row.count} ${people} × ${fmtDollars(row.monthly_cents)}/mo`;
+    }
+    return `${row.count} ${people}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -114,20 +118,19 @@ export default function AdminRevenuePage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-sm font-medium text-slate-900">Pro Monthly</div>
-                  <div className="text-xs text-slate-500">{proMonthlyCount} subscribers × $29/mo</div>
-                </div>
-                <div className="text-lg font-bold tabular-nums">{fmtDollars(monthlyContribution)}</div>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-sm font-medium text-slate-900">Pro Yearly</div>
-                  <div className="text-xs text-slate-500">{proYearlyCount} subscribers × $290/yr (÷12)</div>
-                </div>
-                <div className="text-lg font-bold tabular-nums">{fmtDollars(yearlyContribution)}</div>
-              </div>
+              {planRevenue.length === 0 ? (
+                <p className="text-sm text-slate-500">No active plan-table revenue rows. Empty stays —.</p>
+              ) : (
+                planRevenue.map((row) => (
+                  <div key={row.plan_code} className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-medium text-slate-900">{row.plan_name || row.plan_code}</div>
+                      <div className="text-xs text-slate-500">{priceHint(row)}</div>
+                    </div>
+                    <div className="text-lg font-bold tabular-nums">{fmtDollars(row.contribution_cents)}</div>
+                  </div>
+                ))
+              )}
               <div className="border-t border-slate-200 pt-3 flex items-center justify-between">
                 <div className="text-sm font-semibold text-slate-900">Total MRR</div>
                 <div className="text-xl font-bold tabular-nums">{fmtDollars(stats.mrr_cents)}</div>
@@ -206,7 +209,7 @@ export default function AdminRevenuePage() {
           <CardContent>
             <div className="space-y-2 text-sm text-slate-500">
               <p>Revenue figures are computed from the plan table and active subscriptions.</p>
-              <p>MRR = (pro_monthly × $29) + (pro_yearly × $290 ÷ 12)</p>
+              <p>MRR sums plan-table monthly_cents for active monthly plans and yearly_cents ÷ 12 for active yearly plans.</p>
               <p>ARR = MRR × 12</p>
               <p className="text-xs text-slate-400 pt-2">
                 These will switch to Stripe-sourced numbers once the real billing integration lands.

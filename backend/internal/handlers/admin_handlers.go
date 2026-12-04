@@ -31,15 +31,17 @@ var planCodeRegex = regexp.MustCompile(`^[a-z][a-z0-9_]{1,40}$`)
 // is bypassed, the handlers still re-check role from the context for
 // defense in depth (see each handler's first action).
 type AdminHandler struct {
-	db            *gorm.DB
-	userRepo      repository.UserRepository
-	subRepo       repository.SubscriptionRepository
-	planRepo      repository.PlanRepository
-	auditRepo     repository.AdminAuditLogRepository
-	projRepo      repository.ProjectRepository
-	activityRepo  repository.UserActivityRepository
-	privKey       any // *rsa.PrivateKey — kept as any to avoid a heavy import
-	dfsConfigured bool
+	db                 *gorm.DB
+	userRepo           repository.UserRepository
+	subRepo            repository.SubscriptionRepository
+	planRepo           repository.PlanRepository
+	auditRepo          repository.AdminAuditLogRepository
+	projRepo           repository.ProjectRepository
+	activityRepo       repository.UserActivityRepository
+	privKey            any // *rsa.PrivateKey — kept as any to avoid a heavy import
+	dfsConfigured      bool
+	openaiConfigured   bool
+	rapidAPIConfigured bool
 }
 
 // SetDataForSEOConfigured records whether vendor keys are present.
@@ -47,6 +49,30 @@ type AdminHandler struct {
 func (h *AdminHandler) SetDataForSEOConfigured(ok bool) {
 	if h != nil {
 		h.dfsConfigured = ok
+	}
+}
+
+// SetOpenAIConfigured records whether OPENAI_API_KEY is present.
+// The flag is connected/not connected only — keys are never returned.
+func (h *AdminHandler) SetOpenAIConfigured(ok bool) {
+	if h != nil {
+		h.openaiConfigured = ok
+	}
+}
+
+// SetRapidAPIConfigured records whether RAPIDAPI_KEY is present.
+// The flag is connected/not connected only — keys are never returned.
+func (h *AdminHandler) SetRapidAPIConfigured(ok bool) {
+	if h != nil {
+		h.rapidAPIConfigured = ok
+	}
+}
+
+func vendorEnvFlag(configured bool, label string) gin.H {
+	return gin.H{
+		"configured": configured,
+		"label":      label,
+		"hint":       "Keys live in server env. This flag is connected or not connected only.",
 	}
 }
 
@@ -1061,18 +1087,21 @@ func (h *AdminHandler) ListAuditLog(c *gin.Context) {
 // surface real numbers; until then, MRR is computed from the plan
 // table's monthly_cents across all active subscriptions.
 type adminStatsResponse struct {
-	TotalUsers       int64                  `json:"total_users"`
-	NewUsers7d       int64                  `json:"new_users_7d"`
-	NewUsers30d      int64                  `json:"new_users_30d"`
-	ActiveSubs       int64                  `json:"active_subs"`
-	TrialingSubs     int64                  `json:"trialing_subs"`
-	CanceledSubs     int64                  `json:"canceled_subs"`
-	MRRCents         int64                  `json:"mrr_cents"`
-	ARRProxyCents    int64                  `json:"arr_proxy_cents"`
-	PlanBreakdown    map[string]int64       `json:"plan_breakdown"`
-	UserGrowth30d    []adminUserGrowthPoint `json:"user_growth_30d"`
-	RecentActivity   []models.AdminAuditLog `json:"recent_activity"`
-	RevenueAvailable bool                   `json:"revenue_available"`
+	TotalUsers          int64                  `json:"total_users"`
+	NewUsers7d          int64                  `json:"new_users_7d"`
+	NewUsers30d         int64                  `json:"new_users_30d"`
+	ActiveSubs          int64                  `json:"active_subs"`
+	TrialingSubs        int64                  `json:"trialing_subs"`
+	CanceledSubs        int64                  `json:"canceled_subs"`
+	MRRCents            int64                  `json:"mrr_cents"`
+	MRRMonthlyCents     int64                  `json:"mrr_monthly_cents"`
+	MRRYearlyProxyCents int64                  `json:"mrr_yearly_proxy_cents"`
+	ARRProxyCents       int64                  `json:"arr_proxy_cents"`
+	PlanBreakdown       map[string]int64       `json:"plan_breakdown"`
+	PlanRevenue         []adminPlanRevenue     `json:"plan_revenue"`
+	UserGrowth30d       []adminUserGrowthPoint `json:"user_growth_30d"`
+	RecentActivity      []models.AdminAuditLog `json:"recent_activity"`
+	RevenueAvailable    bool                   `json:"revenue_available"`
 	// Phase 3: project stats + feature adoption
 	TotalProjects   int64              `json:"total_projects"`
 	ProjectsNew7d   int64              `json:"projects_new_7d"`
@@ -1088,9 +1117,21 @@ type adminUserGrowthPoint struct {
 	Count int64  `json:"count"`
 }
 
+// adminPlanRevenue is one plan-table MRR contribution. Cents come from
+// plans.monthly_cents / plans.yearly_cents, never from hardcoded prices.
+type adminPlanRevenue struct {
+	PlanCode          string `json:"plan_code"`
+	PlanName          string `json:"plan_name"`
+	Count             int64  `json:"count"`
+	MonthlyCents      int64  `json:"monthly_cents"`
+	YearlyCents       int64  `json:"yearly_cents"`
+	ContributionCents int64  `json:"contribution_cents"`
+}
+
 func (h *AdminHandler) Stats(c *gin.Context) {
 	out := adminStatsResponse{
 		PlanBreakdown:  map[string]int64{},
+		PlanRevenue:    []adminPlanRevenue{},
 		UserGrowth30d:  []adminUserGrowthPoint{},
 		RecentActivity: []models.AdminAuditLog{},
 	}
@@ -1148,19 +1189,34 @@ func (h *AdminHandler) Stats(c *gin.Context) {
 		}
 	}
 
-	// MRR = sum(monthly_cents) over active subs on monthly plans,
-	// plus sum(yearly_cents/12) over active subs on yearly plans.
+	// MRR = sum(plan-table monthly_cents) over active monthly plans,
+	// plus sum(yearly_cents/12) over active yearly plans. Prices come
+	// from the plans table so the Revenue page never invents $29/$290.
+	var revRows []adminPlanRevenue
+	h.db.Raw(`
+		SELECT p.code AS plan_code, p.name AS plan_name, COUNT(*) AS count,
+			COALESCE(p.monthly_cents,0) AS monthly_cents,
+			COALESCE(p.yearly_cents,0) AS yearly_cents
+		FROM subscriptions s
+		JOIN plans p ON p.code = s.plan_code
+		WHERE s.status = 'active'
+		GROUP BY p.code, p.name, p.monthly_cents, p.yearly_cents
+		ORDER BY p.code
+	`).Scan(&revRows)
 	var mrrMonthly, mrrYearlyProxy int64
-	h.db.Raw(`
-		SELECT COALESCE(SUM(p.monthly_cents),0) FROM subscriptions s
-		JOIN plans p ON p.code = s.plan_code
-		WHERE s.status = 'active' AND s.plan_code = 'pro_monthly'
-	`).Scan(&mrrMonthly)
-	h.db.Raw(`
-		SELECT COALESCE(SUM(p.yearly_cents/12),0) FROM subscriptions s
-		JOIN plans p ON p.code = s.plan_code
-		WHERE s.status = 'active' AND s.plan_code = 'pro_yearly'
-	`).Scan(&mrrYearlyProxy)
+	for _, r := range revRows {
+		contrib := r.MonthlyCents * r.Count
+		if r.YearlyCents > 0 {
+			contrib = (r.YearlyCents / 12) * r.Count
+			mrrYearlyProxy += contrib
+		} else {
+			mrrMonthly += contrib
+		}
+		r.ContributionCents = contrib
+		out.PlanRevenue = append(out.PlanRevenue, r)
+	}
+	out.MRRMonthlyCents = mrrMonthly
+	out.MRRYearlyProxyCents = mrrYearlyProxy
 	out.MRRCents = mrrMonthly + mrrYearlyProxy
 	out.ARRProxyCents = out.MRRCents * 12
 
@@ -1562,11 +1618,9 @@ func (h *AdminHandler) IntegrationsStatus(c *gin.Context) {
 		"unique_users":       uniqueUsers,
 		"unique_projects":    uniqueProjects,
 		"providers":          stats,
-		"dataforseo": gin.H{
-			"configured": h.dfsConfigured,
-			"label":      "DataForSEO Labs",
-			"hint":       "Keys live in server env. This flag is connected or not connected only.",
-		},
+		"dataforseo":         vendorEnvFlag(h.dfsConfigured, "DataForSEO Labs"),
+		"openai":             vendorEnvFlag(h.openaiConfigured, "OpenAI / LLM"),
+		"rapidapi":           vendorEnvFlag(h.rapidAPIConfigured, "RapidAPI"),
 	}, nil)
 }
 

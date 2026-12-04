@@ -783,9 +783,19 @@ export type AdminStats = {
   trialing_subs: number;
   canceled_subs: number;
   mrr_cents: number;
+  mrr_monthly_cents?: number;
+  mrr_yearly_proxy_cents?: number;
   arr_proxy_cents: number;
   revenue_available?: boolean;
   plan_breakdown: Record<string, number>;
+  plan_revenue?: Array<{
+    plan_code: string;
+    plan_name: string;
+    count: number;
+    monthly_cents: number;
+    yearly_cents: number;
+    contribution_cents: number;
+  }>;
   user_growth_30d: Array<{ date: string; count: number }>;
   recent_activity: AdminAuditEntry[];
   // Phase 3: project stats + feature adoption
@@ -1046,6 +1056,8 @@ export const adminApi = {
         unique_projects: number;
         providers: Array<{ provider: string; total: number; expired: number; sync_errors: number; last_synced_at: string | null }>;
         dataforseo?: { configured: boolean; label: string; hint: string };
+        openai?: { configured: boolean; label: string; hint: string };
+        rapidapi?: { configured: boolean; label: string; hint: string };
       };
     }>("/admin/integrations/status"),
 };
